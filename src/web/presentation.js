@@ -46,7 +46,7 @@
     const same = events.some(previous => previous.saveTimestamp === event.saveTimestamp &&
       Math.abs(Number(previous.newRks) - Number(event.newRks)) < 1e-8 &&
       previous.challengeModeRank === event.challengeModeRank && JSON.stringify(previous.changes) === JSON.stringify(event.changes));
-    return same ? events : [event, ...events].slice(0, 365);
+    return same ? events : [event, ...events];
   }
   function historyEvent(previous, next, snapshot) {
     const old = previous ? phigrosRks.calculate(previous.records || []) : null;

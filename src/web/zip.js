@@ -46,7 +46,7 @@
     for(const entry of entries){put32(0x04034b50);put16(20);put16(0x800);put16(0);put16(0);put16(0);put32(entry.crc);put32(entry.bytes.length);put32(entry.bytes.length);put16(entry.nameBytes.length);put16(0);output.set(entry.nameBytes,cursor);cursor+=entry.nameBytes.length;output.set(entry.bytes,cursor);cursor+=entry.bytes.length;}
     const centralOffset=cursor;
     for(const entry of entries){put32(0x02014b50);put16(20);put16(20);put16(0x800);put16(0);put16(0);put16(0);put32(entry.crc);put32(entry.bytes.length);put32(entry.bytes.length);put16(entry.nameBytes.length);put16(0);put16(0);put16(0);put16(0);put32(0);put32(entry.offset);output.set(entry.nameBytes,cursor);cursor+=entry.nameBytes.length;}
-    put32(0x06054b50);put16(0);put16(0);put16(entries.length);put16(entries.length);put32(cursor-centralOffset);put32(centralOffset);put16(0);return output;
+    put32(0x06054b50);put16(0);put16(0);put16(entries.length);put16(entries.length);put32(centralSize);put32(centralOffset);put16(0);return output;
   }
   window.phigrosZip={read,write,crc32};
 })();

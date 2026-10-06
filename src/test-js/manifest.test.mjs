@@ -8,7 +8,7 @@ assert.equal(manifest.formatVersion,3);
 assert.equal(manifest.plugin.kind,'tool');
 assert.equal(manifest.plugin.minAndroidApi,26);
 assert.equal(JSON.stringify(manifest).includes('provider.apk'),false);
-assert.deepEqual(new Set(manifest.datasets.map(item=>item.id)),new Set(['profiles','analysis-data','session-tokens','song-catalog']));
+assert.deepEqual(new Set(manifest.datasets.map(item=>item.id)),new Set(['profiles','analysis-data','session-tokens','song-catalog','catalog-versions']));
 assert.equal(manifest.datasets.find(item=>item.id==='session-tokens').sensitive,true);
 assert.ok(new Set(manifest.requires.capabilities.map(item=>item.id)).isSupersetOf(new Set(['storage','network.request','file.export','scheduler','phigros.summary'])));
 assert.equal(manifest.runtime.background.length,1);
@@ -16,7 +16,11 @@ assert.equal(manifest.tasks.length,1);
 assert.deepEqual(manifest.tasks[0].triggers,[{type:'manual'}],'opening the app and periodic wakeups must not start cloud sync');
 
 const contract=JSON.parse(readFileSync(new URL('test/resources/legacy/migration-contract.json',root),'utf8'));
-assert.deepEqual(new Set(contract.datasets.map(item=>item.id)),new Set(manifest.datasets.map(item=>item.id)));
+// Existing backup datasets remain unchanged; versioned catalogs are an additional rebuildable cache.
+assert.deepEqual(new Set(contract.datasets.map(item=>item.id)),new Set(manifest.datasets.filter(item=>item.id!=='catalog-versions').map(item=>item.id)));
+assert.equal(manifest.datasets.find(item=>item.id==='catalog-versions').category,'cache');
+assert.equal(manifest.datasets.find(item=>item.id==='catalog-versions').validator,'json');
+assert.ok(manifest.requires.capabilities.find(item=>item.id==='network.request').scopes.hosts.includes('api.github.com'));
 assert.equal(contract.pages.length,6);
 assert.deepEqual(new Set(contract.imageOutputs.map(item=>item.kind)),new Set(['b30','profile']));
 const profiles=JSON.parse(readFileSync(new URL('test/resources/legacy/profiles.json',root),'utf8'));

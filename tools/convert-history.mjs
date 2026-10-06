@@ -1,0 +1,26 @@
+// Uses the same replay, version selection and calculator as the shipped plugin.
+import {readFileSync} from 'node:fs';
+globalThis.window=globalThis;
+for(const name of ['catalog-bundle','catalogs','rks','history','zip','push-target-cache']) (0,eval)(readFileSync(new URL(`../src/web/${name}.js`,import.meta.url),'utf8'));
+const input=JSON.parse(readFileSync(0,'utf8')),H=phigrosHistory,store=phigrosCatalogs.create();
+const assert=(value,message)=>{if(!value)throw Error(message);};
+assert(input.events.every(e=>e.schemaVersion!==2),'This converter accepts only legacy history; modern history must use recheck');
+assert(input.boundaries.every(b=>input.events.some(e=>e.saveTimestamp===b.at)),'A confirmed version boundary is absent from the source history');
+const versions=new Map(input.boundaries.map(b=>[b.at,b.code]));
+const timeline=H.convertLegacy(input.events,store,input.save,input.anchors,versions);
+const evaluated=H.evaluate(input.save,store);
+assert(evaluated.snapshot,'Latest save catalog is incomplete');
+const profile={...input.save.profile};delete profile.versionProvenance;
+const saved={formatVersion:3,profile,records:evaluated.records,analysis:evaluated.analysis,rawRecords:input.save.records.map(H.raw),pushTargetCache:await phigrosPushCache.create(evaluated.records,input.profileId)};
+const files=new Map(),encode=v=>new TextEncoder().encode(JSON.stringify(v));
+files.set(input.savePath,encode(saved));files.set(input.timelinePath,encode(timeline));files.set(input.recordsPath,encode(saved.records));
+const codes=new Set(timeline.map(e=>e.source.gameVersion));codes.add(saved.profile.gameVersion);
+files.set('catalog-snapshots.json',encode([...codes].sort((a,b)=>a-b).map(code=>store.versions.get(code))));
+const check=H.recheck(timeline,store);assert(check.report.changed===0,'Converted history is not idempotent');
+const profiles={...input.profiles,widget:{rks:saved.profile.officialRks,verification:saved.analysis.status,count:saved.records.length,player:saved.profile.playerId}};
+const oldByTime=new Map(input.events.map(e=>[e.saveTimestamp,e]));
+const corrections=timeline.filter(e=>Math.abs(e.analysis.after.calculatedRks-oldByTime.get(e.saveTimestamp).newRks)>1e-6).map(e=>({at:e.saveTimestamp,before:oldByTime.get(e.saveTimestamp).newRks,after:e.analysis.after.calculatedRks}));
+const anchorChecks=timeline.filter(e=>e.source.officialRks!==null).map(e=>({at:e.saveTimestamp,version:e.source.gameVersion,officialRks:e.source.officialRks,calculatedRks:e.analysis.after.calculatedRks,difference:e.analysis.after.delta}));
+assert(anchorChecks.every(a=>Math.abs(a.difference)<=H.tolerance),'Official anchor did not verify');
+const versionEffects=timeline.filter(e=>e.analysis.phases.some(p=>p.kind==='catalog'&&Math.abs(p.delta)>1e-8)).map(e=>({at:e.saveTimestamp,delta:e.analysis.phases[0].delta,groups:e.analysis.phases[0].groups}));
+process.stdout.write(JSON.stringify({analysis:Buffer.from(phigrosZip.write(files)).toString('base64'),profiles,report:{sourceSha256:input.sourceSha256,nodes:timeline.length,records:saved.records.length,corrections,anchorChecks,versionEffects,versions:[...codes].sort((a,b)=>a-b),recheck:check.report}}));

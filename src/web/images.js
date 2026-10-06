@@ -13,7 +13,8 @@
       ctx.fillText(content + (shortened ? '…' : ''), x, y);
     }
     text(profile.playerId || label || 'Phigros Player', 48, 88, 48);
-    text(`${snapshot.overall.toFixed(4)} RKS · ${kind === 'b30' ? 'P3 + B27' : '个人信息'}`, 48, 142, 30, '#9ed8bd');
+    text(`${phigrosHistoryViews.number(profile.officialRks)} 存档 RKS · ${kind === 'b30' ? snapshot.rule.phiLabel+' + '+snapshot.rule.bestLabel : '个人信息'}`, 48, 142, 30, '#9ed8bd');
+    if(['missing-catalog','missing-charts','mismatch'].includes(save.analysis?.status))text(phigrosHistory.statusText[save.analysis.status],48,177,20,'#9ed8bd');
     let artworkIndex = 0;
     function card(record, index, y) {
       const x = 48 + (index % 2) * 500, top = y + Math.floor(index / 2) * 178;
@@ -30,9 +31,9 @@
       text(`${record.rks.toFixed(4)} RKS · ${push}`, x + 12, top + 147, 21, '#9ed8bd', 460);
     }
     if (kind === 'b30') {
-      text('P3', 48, 206, 30);snapshot.phi.forEach((record, index) => card(record, index, 230));
+      text(snapshot.rule.phiLabel, 48, 206, 30);snapshot.phi.forEach((record, index) => card(record, index, 230));
       const base = 280 + Math.ceil(snapshot.phi.length / 2) * 178;
-      text('B27', 48, base, 30);snapshot.best27.forEach((record, index) => card(record, index, base + 24));
+      text(snapshot.rule.bestLabel, 48, base, 30);snapshot.best27.forEach((record, index) => card(record, index, base + 24));
     } else {
       text(`课题模式 ${Math.floor((profile.challengeModeRank || 0) / 100)} / ${(profile.challengeModeRank || 0) % 100}`, 48, 214, 30);
       const units = ['KiB', 'MiB', 'GiB', 'TiB', 'PiB'];

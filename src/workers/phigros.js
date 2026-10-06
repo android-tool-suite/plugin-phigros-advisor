@@ -30,7 +30,7 @@ async function summary(ats) {
   if (!raw) return {title:'尚未添加账号', detail:'打开工具添加 SessionToken', value:'—', state:'empty'};
   const root = JSON.parse(ats.decodeUtf8(raw));
   const widget = root.widget || {};
-  let value = Number.isFinite(Number(widget.rks)) ? Number(widget.rks).toFixed(2) : '—';
+  let value = widget.rks != null && Number.isFinite(Number(widget.rks)) ? Number(widget.rks).toFixed(2) : '—';
   if (value === '—' && widget.rksBits !== undefined && widget.rksBits !== null) {
     const buffer = new ArrayBuffer(8);
     const view = new DataView(buffer);
@@ -40,7 +40,7 @@ async function summary(ats) {
   }
   return {
     title: widget.player || 'Phigros Player',
-    detail: Number(widget.count || 0) > 0 ? `${Number(widget.count)} 条成绩` : '等待同步云存档',
+    detail: Number(widget.count || 0) > 0 ? `${Number(widget.count)} 条成绩${['missing-catalog','missing-charts','mismatch'].includes(widget.verification)?' · RKS 待核对':''}` : '等待同步云存档',
     value,
     state: value === '—' ? 'empty' : 'ready'
   };

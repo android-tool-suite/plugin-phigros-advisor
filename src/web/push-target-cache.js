@@ -1,9 +1,9 @@
 // Derived values never replace the source records. Keep this module usable in a Worker.
 (() => {
   // Bump algorithm when RKS equations or push-threshold policy changes.
-  const version=1,algorithm='rks-p3-b27-push-1';
+  const version=1,algorithm='rks-versioned-push-2';
   const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('');
-  const fingerprint=(records,profileId)=>hash([algorithm,profileId,records.map(r=>[r.id,r.level,r.accuracy,r.constant,r.score])]);
+  const fingerprint=(records,profileId)=>hash([algorithm,profileId,records.map(r=>[r.id,r.level,r.accuracy,r.constant,r.score,r.rksRule])]);
   async function create(records,profileId){
     const targets=phigrosRks.pushTargets(records),key=await fingerprint(records,profileId);
     return {version,algorithm,profileId,fingerprint:key,targets,checksum:await hash(targets)};

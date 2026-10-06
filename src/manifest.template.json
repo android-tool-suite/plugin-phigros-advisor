@@ -47,6 +47,8 @@
             "open.tapapis.com",
             "kviehlel.cloud.ap-sg.tapapis.com",
             "raw.githubusercontent.com",
+            "api.github.com",
+            "github.com",
             "*.tapfiles.cn",
             "*.amazonaws.com",
             "*.tapapis.cn",
@@ -95,6 +97,18 @@
     ]
   },
   "datasets": [
+    {
+      "id": "catalog-versions",
+      "title": "版本定数缓存",
+      "category": "cache",
+      "formatVersion": 1,
+      "sensitive": false,
+      "mediaType": "application/json",
+      "validator": "json",
+      "maxBytes": 16777216,
+      "restoreModes": ["replace"],
+      "dependsOn": []
+    },
     {
       "id": "profiles",
       "title": "账号档案与当前选择",

@@ -125,3 +125,36 @@ main.pager-layout>header,main.pager-layout>#accounts,main.pager-layout>#tabs,mai
 
 /* Publish the first account, controls and content together, without temporary copy. */
 body.initializing main > header,body.initializing #accounts,body.initializing #tabs,body.initializing #content{visibility:hidden}
+
+.catalog-versions{display:flex;flex-wrap:wrap;gap:var(--ats-space-md);align-items:end}.catalog-versions label{flex:1 1 140px;min-width:0}.history-phase{margin-block:var(--ats-space-lg);border-top:1px solid var(--ats-outline-variant)}.history-phase h4{margin-block:var(--ats-space-md)}.verification p,.history-event p{overflow-wrap:anywhere}.history-mode[aria-pressed=true]{background:var(--ats-secondary-container);color:var(--ats-on-secondary-container)}
+.catalog-view[aria-pressed=true]{background:var(--ats-secondary-container);color:var(--ats-on-secondary-container)}.catalog-version-row{display:grid;gap:var(--ats-space-sm);text-align:left;white-space:normal;overflow-wrap:anywhere}.catalog-version-row span{font-size:var(--ats-type-body-small-size)}
+
+/* History rows keep long chart names and each statistic readable on narrow screens. */
+.history-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ats-space-sm)}
+.history-toolbar p{font-size:var(--ats-type-body-small-size)}.history-toolbar button{border:0;padding-inline:var(--ats-space-sm)}
+.history-details{padding-top:var(--ats-space-md)}.history-phase{border:0;margin:0;display:grid;gap:var(--ats-space-sm)}
+.history-phase+.history-phase{border-top:1px solid var(--ats-outline-variant);margin-top:var(--ats-space-md);padding-top:var(--ats-space-md)}
+.history-phase h4{margin:0;font-size:var(--ats-type-body-medium-size)}
+.history-details .timeline-item{display:grid;gap:var(--ats-space-xs);border:0;padding:var(--ats-space-sm) 0;min-width:0}
+.history-details .timeline-item+.timeline-item{border-top:1px solid var(--ats-outline-variant)}
+.history-chart-title{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0}
+.history-replacement .replacement-heading{color:var(--ats-primary)}.history-chart{display:grid;gap:var(--ats-space-xs);min-width:0}
+.history-chart+.history-chart{margin-top:var(--ats-space-sm)}
+.history-chart-values{margin:0;display:grid;gap:var(--ats-space-xs);font-size:var(--ats-type-body-small-size);font-variant-numeric:tabular-nums}
+.history-chart-values>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:var(--ats-space-sm)}
+.history-chart-values dt{color:var(--ats-on-surface-variant)}.history-chart-values dd{margin:0;overflow-wrap:anywhere}
+.history-event>summary>strong{display:block;padding-right:44px}
+
+/* Compact catalog controls retain 44px touch targets and shared SDK tokens. */
+.catalog-toolbar,.catalog-filters{display:grid;gap:var(--ats-space-sm);min-width:0}
+.catalog-toolbar .scores-tabs button{min-height:44px;min-width:0;flex:1 1 0;padding:var(--ats-space-sm);font-size:var(--ats-type-label-medium-size)}
+.catalog-version-fields{display:grid;gap:var(--ats-space-sm);min-width:0}.catalog-version-fields.comparison{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:end}
+.catalog-toolbar label{font-size:var(--ats-type-body-small-size);min-width:0}.catalog-toolbar select,.catalog-filters input,.catalog-filters button{min-height:44px;padding-inline:var(--ats-space-sm);border-radius:var(--ats-chip-radius)}
+.catalog-version-fields #catalog-swap{padding:0;min-height:44px;border:0;font-size:var(--ats-type-title-large-size)}
+.catalog-filters .catalog-search{gap:var(--ats-space-sm)}.catalog-filters .catalog-search button{min-height:44px;padding-inline:var(--ats-space-md)}
+.catalog-filter-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ats-space-xs)}
+.catalog-filter-bar .level-filters{gap:var(--ats-space-xs)}.catalog-filter-bar .level-filter{min-width:44px;padding:var(--ats-space-sm) var(--ats-space-xs)}
+.catalog-filter-bar #result-count{font-size:var(--ats-type-body-small-size);white-space:nowrap}
+.catalog-overview-filters{display:flex;align-items:center;gap:var(--ats-space-md)}.catalog-overview-filters select{width:auto;flex:1}.catalog-overview-filters label{white-space:nowrap}
+.catalog-toolbar input,.catalog-toolbar select,.catalog-filters input{accent-color:var(--ats-primary);-webkit-tap-highlight-color:transparent;background-color:var(--ats-surface)}
+.catalog-toolbar input:focus,.catalog-toolbar select:focus,.catalog-filters input:focus{outline:none;border-color:var(--ats-primary);box-shadow:inset 0 0 0 1px var(--ats-primary);background-color:var(--ats-surface)}

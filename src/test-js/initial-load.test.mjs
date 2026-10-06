@@ -9,7 +9,7 @@ test('scores read no unrelated catalog or credentials; catalog loads on demand',
   await loader.ensure('profiles');await loader.page('成绩');await loader.page('时间线');
   assert.deepEqual(reads,['profiles','analysis-data']);
   await loader.page('定数表');await loader.ensure('session-tokens');
-  assert.deepEqual(reads,['profiles','analysis-data','song-catalog','session-tokens']);
+  assert.deepEqual(reads,['profiles','analysis-data','catalog-versions','session-tokens']);
   assert.deepEqual(applied,reads.map(id=>[id,id]));
 });
 test('concurrent pages share a read and corrupt details remain retryable',async()=>{
@@ -30,10 +30,10 @@ test('only a rejected read is a failure; starting a retry clears that state',asy
   let reject,resolve;
   const loader=phigrosInitialLoad.createLoader(()=>new Promise((ok,fail)=>{resolve=ok;reject=fail;}),()=>{});
   const first=loader.page('定数表');await Promise.resolve();
-  assert.equal(loader.failed('song-catalog'),false);assert.equal(loader.has('song-catalog'),false);
+  assert.equal(loader.failed('catalog-versions'),false);assert.equal(loader.has('catalog-versions'),false);
   reject(Error('read failed'));await assert.rejects(first,/read failed/);
-  assert.equal(loader.failed('song-catalog'),true);
-  const retry=loader.page('定数表');assert.equal(loader.failed('song-catalog'),false);
+  assert.equal(loader.failed('catalog-versions'),true);
+  const retry=loader.page('定数表');assert.equal(loader.failed('catalog-versions'),false);
   await Promise.resolve();resolve(null);await retry;
-  assert.equal(loader.has('song-catalog'),true);assert.equal(loader.failed('song-catalog'),false);
+  assert.equal(loader.has('catalog-versions'),true);assert.equal(loader.failed('catalog-versions'),false);
 });

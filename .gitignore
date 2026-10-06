@@ -10,3 +10,5 @@
 .agents/
 .codex/
 .github/modernize/
+__pycache__/
+*.pyc
