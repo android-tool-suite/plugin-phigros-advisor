@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "version": "3.0.0",
+      "tagCommit": "42d3d5c98ee254d669f443a5d4229196d62942d5",
+      "originalSha256": "305494365a3497706fcd4ae65d10376ef53308acdcbc12c6258db3b59db8d729",
+      "correctedSha256": "5db71c3fb015c1597bae02a8cb55f1de593d73f8d26c1ae919318aadaeaad921",
+      "reason": "Use the last native release as the baseline, state final Web behavior, and document the Android API 24 to 26 requirement.",
+      "evidence": [
+        "v2.3.1:src/main/java/com/androidtoolsuite/app/plugins/phigros/PhigrosAdvisorPlugin.kt",
+        "baf3a8c:src/manifest.template.json",
+        "5f524d8:src/manifest.template.json",
+        "v3.0.0:src/manifest.template.json"
+      ]
+    }
+  ]
+}
