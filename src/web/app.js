@@ -64,7 +64,7 @@
     const request=++loadRevision,previous=localData;
     // Account mutations may already have persisted a different selection. Those old
     // records must never be treated as a fallback for the new account.
-    const coherent=state.loadedProfileId===state.profiles.selectedProfile||(!state.snapshot&&!state.snapshot&&!state.timeline.length);
+    const coherent=state.loadedProfileId===state.profiles.selectedProfile||(!state.save&&!state.snapshot&&!state.timeline.length);
     const retain=coherent&&previous?.has('profiles')&&(previous.has('analysis-data')||previous.has('song-catalog'));
     if(!coherent){Object.assign(state,emptyAnalysis(null));localData=null;}
     const draft={...emptyAnalysis(null),profiles:state.profiles,catalog:[],catalogStore:phigrosCatalogs.create(),catalogWarning:''};

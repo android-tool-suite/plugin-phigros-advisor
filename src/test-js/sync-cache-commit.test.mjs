@@ -172,3 +172,24 @@ test('Phi remains explicit while catalog calculations are unavailable',()=>{
   assert.equal(app.pushLabel('fixture',999999),'待补齐定数');
   app.state.pushStatus='error';assert.equal(app.pushLabel('fixture',1000000),'已达 Phi');
 });
+
+test('an incomplete old account is never retained after a committed selection changes',async()=>{
+  const options={},app=application(false,'fixture',options),incomplete=save();incomplete.profile.gameVersion=999;
+  const archive=app.zip.write(new Map([['saves/save-fixture.json',new TextEncoder().encode(JSON.stringify(incomplete))]]));
+  app.datasets.set('analysis-data',archive);await app.load();
+  assert.ok(app.state.save);assert.equal(app.state.snapshot,null);assert.equal(app.state.timeline.length,0);assert.equal(app.state.loadedProfileId,'fixture');
+  const selected={...app.state.profiles,selectedProfile:'new-profile',profiles:[...app.state.profiles.profiles,{id:'new-profile',label:'New'}]};
+  app.state.profiles=selected;app.datasets.set('profiles',new TextEncoder().encode(JSON.stringify(selected)));
+  options.readDataset=async(id,datasets)=>{if(id==='analysis-data')throw Error('new account archive unavailable');return datasets.get(id)||null;};
+  await app.load();
+  assert.equal(app.state.profiles.selectedProfile,'new-profile');assert.equal(app.state.save,null);assert.equal(app.state.snapshot,null);assert.equal(app.state.timeline.length,0);
+  assert.equal(app.currentLoader().failed('analysis-data'),true);assert.equal(app.datasets.get('analysis-data'),archive);assert.equal(app.writes.length,0);
+});
+
+test('a failed refresh of the same incomplete account preserves its existing save',async()=>{
+  const options={},app=application(false,'fixture',options),incomplete=save();incomplete.profile.gameVersion=999;
+  app.datasets.set('analysis-data',app.zip.write(new Map([['saves/save-fixture.json',new TextEncoder().encode(JSON.stringify(incomplete))]])));
+  await app.load();const previous=app.state.save;assert.ok(previous);assert.equal(app.state.snapshot,null);
+  options.readDataset=async(id,datasets)=>{if(id==='analysis-data')throw Error('temporary read failure');return datasets.get(id)||null;};
+  await app.load();assert.equal(app.state.save,previous);assert.equal(app.state.loadedProfileId,'fixture');assert.equal(app.state.profiles.selectedProfile,'fixture');assert.equal(app.writes.length,0);
+});
