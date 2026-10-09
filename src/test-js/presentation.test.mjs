@@ -11,16 +11,40 @@ assert.equal(phigrosPresentation.charts(catalog,new Set(),'').length,0);
 const credits=phigrosPresentation.catalog('id\ttitle\tcomposer\tartist\ta\tb\tc\td\tez\thd\tin\tat\ncredit\tSong\tComposer\t\t\t\t\t\t0\t0\t15.1\t0');
 assert.equal(credits[0].composer,'Composer');
 assert.equal(phigrosPresentation.charts(credits,new Set(['IN']),'credit')[0].composer,'Composer');
+assert.equal(phigrosPresentation.charts(credits,new Set(['IN']),'composer').length,1);
+assert.equal(phigrosPresentation.charts(catalog,new Set(['IN','AT']),'',{min:'15.5',max:'16.2'}).length,2);
+assert.equal(phigrosPresentation.charts(catalog,new Set(['IN','AT']),'',{min:'17',max:'15'}).length,0);
+assert.match(phigrosPresentation.constantRangeError({min:'17',max:'15'}),/最低定数/);
+assert.match(phigrosPresentation.constantRangeError({min:'invalid'}),/数字/);
+const filterRecords=[
+  {id:'ap',title:'Perfect',level:'IN',constant:15.5,score:1000000,fc:false},
+  {id:'fc',title:'Combo',level:'IN',constant:15.2,score:970000,fc:true},
+  {id:'v',title:'Clear',level:'AT',constant:16.2,score:960000,fc:false},
+  {id:'fail',title:'Failed',level:'IN',constant:15,score:600000,fc:false},
+];
+const filter={levels:new Set(['IN','AT']),query:'',grades:new Set(),fc:'any',ap:'any',min:'',max:''};
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,fc:'yes'}).map(r=>r.id),['ap','fc']);
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,fc:'yes',ap:'no'}).map(r=>r.id),['fc']);
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,fc:'no',ap:'yes'}),[]);
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,grades:new Set(['Phi','V']),min:'15.5'}).map(r=>r.id),['ap','v']);
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,clear:true,levels:new Set(['IN'])}).map(r=>r.id),['ap','fc']);
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,query:'combo',max:'15.2'}).map(r=>r.id),['fc']);
 const now=new Date(2026,8,16,12).getTime(),day=86400000;
 const trendEvents=[{timestamp:now-day,newRks:15.8},{timestamp:now-3*day,newRks:15.9},{timestamp:now-35*day,newRks:15.5},{timestamp:now+day,newRks:16},{timestamp:now-2*day,newRks:'bad'},{timestamp:now-day,newRks:15.7},{timestamp:now,newRks:null}];
 assert.deepEqual(phigrosPresentation.rksTrend(trendEvents,7,now).points.map(p=>p.value),[15.9,15.8]);
 assert.equal(phigrosPresentation.rksTrend(trendEvents,30,now).points.length,2);
+assert.equal(phigrosPresentation.rksTrend(trendEvents,30,now).points[0].event,trendEvents[1]);
 assert.equal(phigrosPresentation.rksTrend(trendEvents,90,now).points.length,3);
 assert.equal(phigrosPresentation.rksTrend(trendEvents,0,now).points[0].value,15.5);
 assert.deepEqual(phigrosPresentation.rksTrend([],7,now).points,[]);
 assert.equal(phigrosPresentation.rksTrend([{timestamp:now,newRks:0}],7,now).points[0].value,0);
 const boundary=new Date(2026,8,10,0).getTime();
 assert.equal(phigrosPresentation.rksTrend([{timestamp:boundary,newRks:15},{timestamp:boundary-1,newRks:14}],7,now).points.length,1);
+assert.equal(phigrosPresentation.timeline([{timestamp:boundary,newRks:15,oldRks:null},{timestamp:boundary-1,newRks:14,oldRks:null}],7,now).length,1);
+const songEvents=[{timestamp:now,oldRks:15,newRks:15.1,changes:[{id:'one',level:'IN'},{id:'one',level:'AT'},{id:'two',level:'IN'}]}];
+assert.deepEqual(phigrosPresentation.songHistory(songEvents,'one','IN')[0].changes,[{id:'one',level:'IN'}]);
+assert.equal(songEvents[0].changes.length,3,'opening song history must not modify saved events');
+assert.equal(phigrosPresentation.songHistory(songEvents,'absent').length,0);
 const timeline=read('timeline-cn-main.json');
 assert.equal(phigrosPresentation.timeline(timeline,30,timeline[0].timestamp+31*86400000).length,0);
 assert.equal(phigrosPresentation.timeline(timeline,0,Date.now()).length,timeline.length);

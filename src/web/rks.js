@@ -12,6 +12,24 @@
   }
   const nextDisplayedThreshold=overall=>{let delta=Math.floor(overall*100)/100+.005-overall;if(delta<0)delta+=.01;return overall+delta;};
   function pushTarget(record,records,baseline=calculate(records)){if(record.accuracy>=100-1e-7||record.constant<=0)return{targetAccuracy:null,resultingRks:baseline.overall};const target=nextDisplayedThreshold(baseline.overall),replace=accuracy=>records.map(item=>identity(item)===identity(record)?{...item,accuracy,score:accuracy>=100?1000000:item.score,fc:item.fc||accuracy>=100}:item),perfect=calculate(replace(100)).overall;if(perfect+1e-8<target)return{targetAccuracy:null,resultingRks:perfect};let low=record.accuracy,high=100;for(let index=0;index<42;index++){const mid=(low+high)/2;if(calculate(replace(mid)).overall>=target)high=mid;else low=mid;}return{targetAccuracy:high,resultingRks:calculate(replace(high)).overall};}
-  const pushTargets=(records,snapshot=calculate(records))=>Object.fromEntries(snapshot.sorted.map(record=>[record.identity,pushTarget(record,records,snapshot)]));
-  globalThis.phigrosRks = {chart,calculate,identity,nextDisplayedThreshold,pushTarget,pushTargets};
+  const pushTargets=(records,snapshot=calculate(records))=>Object.fromEntries(snapshot.records.map(record=>[record.identity,pushTarget(record,records,snapshot)]));
+  function scoreList(snapshot){return [...(snapshot?.records||[])].sort((a,b)=>b.rks-a.rks||identity(a).localeCompare(identity(b)));}
+  function effectiveTarget(record,snapshot){
+    const constant=Number(record.constant),id=identity(record),boardSize=snapshot?.rule?.divisor||30;
+    if(!snapshot?.rule||!Number.isFinite(constant)||constant<=0)return {status:'unavailable',targetAccuracy:null,boardSize,inBoard:false};
+    const inBoard=[...snapshot.phi,...snapshot.best27].some(item=>identity(item)===id);
+    if(inBoard)return {status:'ready',targetAccuracy:Number(record.accuracy),boardSize,inBoard,route:'current'};
+    const others=snapshot.sorted.filter(item=>identity(item)!==id),cutoff=others[snapshot.rule.best-1];
+    // Winning an equal-RKS tie only changes membership; it cannot increase the sum.
+    const beats=(rks,border)=>rks>0&&(!border||rks>border.rks);
+    if(beats(chart(100,constant),cutoff)){
+      let low=700000,high=1000000;
+      while(low<high){const mid=Math.floor((low+high)/2);if(beats(chart(mid/10000,constant),cutoff))high=mid;else low=mid+1;}
+      return {status:'ready',targetAccuracy:low/10000,boardSize,inBoard,route:'best'};
+    }
+    const phiCutoff=others.filter(item=>Number(item.score)>=1000000)[snapshot.rule.phi-1];
+    if(beats(constant,phiCutoff))return {status:'ready',targetAccuracy:100,boardSize,inBoard,route:'phi'};
+    return {status:'impossible',targetAccuracy:null,boardSize,inBoard};
+  }
+  globalThis.phigrosRks = {chart,calculate,identity,nextDisplayedThreshold,pushTarget,pushTargets,scoreList,effectiveTarget};
 })();

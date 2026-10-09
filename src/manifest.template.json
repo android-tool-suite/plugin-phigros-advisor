@@ -80,21 +80,36 @@
         "id": "phigros.summary",
         "version": "1.0.0",
         "workerEntry": "phigros-worker",
-        "methods": ["phigros.summary.get"]
+        "methods": ["phigros.summary.get", "phigros.summary.configure"]
       }
     ]
   },
   "contributes": {
     "tools": [{ "id": "main", "uiEntry": "main" }],
     "homeWidgets": [
-      {
-        "id": "rks",
-        "title": "Phigros RKS",
-        "template": "metric",
-        "dataSource": "phigros.summary.get",
-        "sizes": ["2x2", "4x2"]
-      }
+  {
+    "id": "rks",
+    "title": "Phigros RKS 趋势",
+    "template": "trend",
+    "dataSource": "phigros.summary.get",
+    "configurationSource": "phigros.summary.configure",
+    "sizes": [
+      "2x2",
+      "4x2"
     ]
+  },
+  {
+    "id": "rks-number",
+    "title": "Phigros RKS 数值",
+    "template": "metric",
+    "dataSource": "phigros.summary.get",
+    "configurationSource": "phigros.summary.configure",
+    "sizes": [
+      "2x2",
+      "4x2"
+    ]
+  }
+]
   },
   "datasets": [
     {
@@ -106,8 +121,27 @@
       "mediaType": "application/json",
       "validator": "json",
       "maxBytes": 16777216,
-      "restoreModes": ["replace"],
-      "dependsOn": []
+      "restoreModes": [
+        "merge",
+        "replace"
+      ],
+      "dependsOn": [],
+      "mergePolicy": {
+        "format": "json",
+        "rule": {
+          "kind": "object",
+          "fields": {
+            "snapshots": {
+              "kind": "array",
+              "keys": [
+                "code",
+                "revision"
+              ],
+              "incomingFirst": true
+            }
+          }
+        }
+      }
     },
     {
       "id": "profiles",
@@ -118,8 +152,34 @@
       "mediaType": "application/json",
       "validator": "json",
       "maxBytes": 262144,
-      "restoreModes": ["replace"],
-      "dependsOn": []
+      "restoreModes": [
+        "merge",
+        "replace"
+      ],
+      "dependsOn": [],
+      "mergePolicy": {
+        "format": "json",
+        "rule": {
+          "kind": "object",
+          "fields": {
+            "profiles": {
+              "kind": "array",
+              "keys": [
+                "id"
+              ],
+              "items": {
+                "kind": "current"
+              }
+            },
+            "selectedProfile": {
+              "kind": "current"
+            },
+            "widget": {
+              "kind": "current"
+            }
+          }
+        }
+      }
     },
     {
       "id": "analysis-data",
@@ -130,8 +190,51 @@
       "mediaType": "application/zip",
       "validator": "zip",
       "maxBytes": 536870912,
-      "restoreModes": ["replace"],
-      "dependsOn": ["profiles"]
+      "restoreModes": [
+        "merge",
+        "replace"
+      ],
+      "dependsOn": [
+        "profiles"
+      ],
+      "mergePolicy": {
+        "format": "zip",
+        "entries": [
+          {
+            "pattern": "saves/save-*.json",
+            "rule": {
+              "kind": "newer",
+              "timestamp": "profile.saveUpdatedAt"
+            }
+          },
+          {
+            "pattern": "timeline-*.json",
+            "rule": {
+              "kind": "array",
+              "keys": [
+                "source|saveTimestamp|timestamp",
+                "rawChanges|changes"
+              ],
+              "items": {
+                "kind": "current"
+              },
+              "sortBy": "timestamp",
+              "descending": true
+            }
+          },
+          {
+            "pattern": "catalog-snapshots.json",
+            "rule": {
+              "kind": "array",
+              "keys": [
+                "code",
+                "revision"
+              ],
+              "incomingFirst": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "session-tokens",
@@ -142,8 +245,30 @@
       "mediaType": "application/json",
       "validator": "json",
       "maxBytes": 262144,
-      "restoreModes": ["replace"],
-      "dependsOn": ["profiles"]
+      "restoreModes": [
+        "merge",
+        "replace"
+      ],
+      "dependsOn": [
+        "profiles"
+      ],
+      "mergePolicy": {
+        "format": "json",
+        "rule": {
+          "kind": "object",
+          "fields": {
+            "tokens": {
+              "kind": "array",
+              "keys": [
+                "id"
+              ],
+              "items": {
+                "kind": "current"
+              }
+            }
+          }
+        }
+      }
     },
     {
       "id": "song-catalog",

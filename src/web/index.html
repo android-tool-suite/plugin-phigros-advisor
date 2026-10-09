@@ -7,37 +7,41 @@
   <link rel="stylesheet" href="/__ats__/theme.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="filters.css">
+  <link rel="stylesheet" href="studio.css">
   <script src="vendor/qrcode.js" defer></script>
-  <script src="runtime.js" defer></script>
+  <script src="runtime.js" defer></script><script src="back-navigation.js" defer></script><script src="operations.js" defer></script>
   <script src="zip.js" defer></script>
   <script src="save-parser.js" defer></script>
   <script src="login.js" defer></script>
-  <script src="catalog-bundle.js" defer></script><script src="catalogs.js" defer></script><script src="rks.js" defer></script><script src="history.js" defer></script><script src="history-views.js" defer></script>
-  <script src="presentation.js" defer></script><script src="rks-trend.js" defer></script><script src="build-version.js" defer></script><script src="images.js" defer></script><script src="feedback.js" defer></script><script src="loading-feedback.js" defer></script><script src="tab-pager.js" defer></script><script src="initial-load.js" defer></script><script src="push-target-cache.js" defer></script><script src="push-targets.js" defer></script><script src="sync-guard.js" defer></script><script src="app.js" defer></script>
+  <script src="catalog-bundle.js" defer></script><script src="catalogs.js" defer></script><script src="rks.js" defer></script><script src="history.js" defer></script><script src="history-views.js" defer></script><script src="studio.js" defer></script>
+  <script src="presentation.js" defer></script><script src="rks-trend.js" defer></script><script src="build-version.js" defer></script><script src="images.js" defer></script><script src="artworks.js" defer></script><script src="feedback.js" defer></script><script src="loading-feedback.js" defer></script><script src="tab-pager.js" defer></script><script src="initial-load.js" defer></script><script src="push-target-cache.js" defer></script><script src="push-targets.js" defer></script><script src="sync-guard.js" defer></script><script src="app.js" defer></script>
 </head>
 <body class="initializing" aria-busy="true">
 <main>
   <header class="section-header">
-    <div><p id="subtitle"></p></div>
-    <div class="actions"><button id="accounts-open" class="secondary">账号管理</button><button id="refresh" class="secondary" aria-label="刷新本地数据">刷新</button></div>
+    <button id="accounts-open" class="account-context" aria-label="切换账号与管理档案"><span id="account-avatar" class="avatar" aria-hidden="true"></span><span class="account-context-copy"><strong id="account-name"></strong><small id="subtitle"></small></span><span aria-hidden="true">⌄</span></button>
+    <div class="actions"><button id="sync-top" class="text-button">同步</button><button id="refresh" class="text-button" aria-label="刷新本地数据">刷新</button></div>
   </header>
   <nav id="tabs" class="tabs" aria-label="页面"></nav>
   <div id="progress" class="progress" style="visibility:hidden"><span></span></div>
   <section role="status" aria-live="polite" id="message" class="notice" hidden></section>
   <section id="content"></section>
 </main>
-<dialog id="accounts-dialog"><div class="section-header"><h2>账号管理</h2><button id="accounts-close" class="secondary">关闭</button></div><section id="accounts-content"></section></dialog>
+<dialog id="accounts-dialog" aria-labelledby="accounts-title"><div class="section-header"><h2 id="accounts-title">选择档案</h2><button id="accounts-close" class="secondary">关闭</button></div><section id="accounts-content"></section></dialog>
+<dialog id="filter-dialog" aria-labelledby="filter-title"><header class="section-header"><h2 id="filter-title">筛选</h2><button id="filter-close" class="text-button">应用筛选</button></header><section id="filter-content"></section></dialog>
+<dialog id="history-dialog" aria-labelledby="history-title" aria-describedby="history-subtitle"><div class="section-header"><div><h2 id="history-title">当次变化</h2><p id="history-subtitle"></p></div><button id="history-close" class="text-button">返回</button></div><section id="history-content" class="dialog-scroll"></section></dialog>
 <dialog id="token-dialog">
   <form method="dialog" id="token-form">
     <h2>添加 SessionToken</h2>
     <label>备注<input id="token-label" maxlength="32" required></label>
     <label>服务器<select id="token-server"><option value="CN">国服</option><option value="GLOBAL">国际服</option></select></label>
     <label>SessionToken<input id="token-value" type="password" maxlength="25" minlength="25" autocomplete="off" required></label>
-    <p class="supporting">凭据写入宿主加密存储，页面不会再次显示明文。</p>
+    <p class="supporting">凭据仅在本机加密保存，页面不会再次显示明文。</p>
     <div class="dialog-actions"><button value="cancel" formnovalidate class="secondary">取消</button><button value="default" id="token-save">保存</button></div>
   </form>
 </dialog>
 <dialog id="rename-dialog"><form method="dialog" id="rename-form"><h2>修改备注</h2><label>备注<input id="rename-value" maxlength="32" required></label><div class="actions"><button value="cancel" formnovalidate class="secondary">取消</button><button value="save">保存</button></div></form></dialog>
-<dialog id="image-dialog"><div class="preview-actions"><h2>图片预览</h2><p id="image-status" role="status"></p><div class="actions"><button id="save-image">保存图片</button><button id="close-image" class="secondary">关闭</button></div></div><img id="image-preview" alt="Phigros 成绩图"></dialog>
+<dialog id="widget-entry-confirm" aria-labelledby="widget-entry-title"><h2 id="widget-entry-title">放弃未保存的输入？</h2><p>打开首页卡片会离开当前编辑，已保存的档案与成绩保留。</p><div class="actions"><button id="widget-entry-cancel" class="secondary">继续编辑</button><button id="widget-entry-open">放弃并打开</button></div></dialog>
+<dialog id="image-dialog" aria-labelledby="image-title"><div class="preview-actions"><h2 id="image-title">图片预览</h2><p id="image-status" role="status"></p><div class="actions"><button id="save-image">保存图片</button><button id="retry-image" class="text-button" hidden>重新生成</button><button id="close-image" class="secondary">关闭</button></div></div><div id="image-content" class="dialog-scroll"><img id="image-preview" alt="Phigros 成绩图"></div></dialog>
 </body>
 </html>

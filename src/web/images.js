@@ -19,7 +19,10 @@
     function card(record, index, y) {
       const x = 48 + (index % 2) * 500, top = y + Math.floor(index / 2) * 178;
       ctx.fillStyle = '#1d392d';ctx.fillRect(x, top, 484, 162);
-      const artwork = artworks[artworkIndex++];if (artwork) ctx.drawImage(artwork.image, x + 12, top + 12, 76, 76);
+      const artwork = artworks[artworkIndex++];if (artwork) {
+        const image=artwork.image,width=image.naturalWidth||image.width,height=image.naturalHeight||image.height,side=Math.min(width,height);
+        ctx.drawImage(image,(width-side)/2,(height-side)/2,side,side,x+12,top+12,76,76);
+      }
       const titleX = artwork ? x + 100 : x + 12, titleWidth = artwork ? 368 : 460;
       text(`${index + 1}. ${record.title || record.id}`, titleX, top + 34, 24, '#d7ffe8', titleWidth);
       text(`${record.level} ${Number(record.constant).toFixed(1)} · ${phigrosPresentation.grade(record)}`, titleX, top + 68, 23, '#9ed8bd', titleWidth);

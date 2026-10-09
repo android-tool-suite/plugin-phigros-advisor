@@ -6,12 +6,15 @@
   let readyResolve;
   const ready = new Promise(resolve => { readyResolve = resolve; });
   const pending = new Map();
+  const eventListeners = new Map();let lastSequence = 0;
+  function onEvent(name, listener) {if(!eventListeners.has(name))eventListeners.set(name,new Set());eventListeners.get(name).add(listener);return()=>eventListeners.get(name)?.delete(listener);}
   if (pluginId && sessionId && transport) {
     transport.onmessage = event => {
       let message;
       try { message = JSON.parse(event.data); } catch (_) { return; }
       if (message.pluginId !== pluginId || message.sessionId !== sessionId) return;
       if (message.kind === 'ready') { readyResolve(message.payload || {}); return; }
+      if (message.kind === 'event' && message.sequence > lastSequence) {lastSequence=message.sequence;for(const listener of eventListeners.get(message.event)||[])listener(message.payload||{});return;}
       if (message.kind !== 'response') return;
       const request = pending.get(message.requestId);
       if (!request) return;
@@ -96,5 +99,5 @@
       return {...response,bytes,text:new TextDecoder().decode(bytes)};
     } finally { if(blobId)await call('storage.blob.delete',{id:blobId}).catch(()=>{}); }
   }
-  window.ats = {call,ready,readDataset,writeDataset,writeBlob,readBlob,request,fromBase64,toBase64};
+  window.ats = {call,ready,onEvent,readDataset,writeDataset,writeBlob,readBlob,request,fromBase64,toBase64};
 })();

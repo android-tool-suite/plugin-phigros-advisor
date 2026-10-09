@@ -1,7 +1,7 @@
 // Derived values never replace the source records. Keep this module usable in a Worker.
 (() => {
   // Bump algorithm when RKS equations or push-threshold policy changes.
-  const version=1,algorithm='rks-versioned-push-2';
+  const version=1,algorithm='rks-versioned-push-3';
   const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('');
   const fingerprint=(records,profileId)=>hash([algorithm,profileId,records.map(r=>[r.id,r.level,r.accuracy,r.constant,r.score,r.rksRule])]);
   async function create(records,profileId){
@@ -10,7 +10,7 @@
   }
   async function valid(cache,records,profileId,key){
     if(!cache||cache.version!==version||cache.algorithm!==algorithm||cache.profileId!==profileId||cache.fingerprint!==key||!cache.targets||typeof cache.targets!=='object'||Array.isArray(cache.targets))return false;
-    const expected=new Set(phigrosRks.calculate(records).sorted.map(r=>r.identity));
+    const expected=new Set(phigrosRks.calculate(records).records.map(r=>r.identity));
     if(Object.keys(cache.targets).length!==expected.size)return false;
     for(const id of expected){const target=cache.targets[id];if(!Object.prototype.hasOwnProperty.call(cache.targets,id)||!target||!Number.isFinite(target.resultingRks)||target.resultingRks<0||(target.targetAccuracy!==null&&(!Number.isFinite(target.targetAccuracy)||target.targetAccuracy<0||target.targetAccuracy>100)))return false;}
     return cache.checksum===await hash(cache.targets);
