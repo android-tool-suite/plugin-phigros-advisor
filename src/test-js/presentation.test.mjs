@@ -22,10 +22,14 @@ const filterRecords=[
   {id:'v',title:'Clear',level:'AT',constant:16.2,score:960000,fc:false},
   {id:'fail',title:'Failed',level:'IN',constant:15,score:600000,fc:false},
 ];
-const filter={levels:new Set(['IN','AT']),query:'',grades:new Set(),fc:'any',ap:'any',min:'',max:''};
-assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,fc:'yes'}).map(r=>r.id),['ap','fc']);
-assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,fc:'yes',ap:'no'}).map(r=>r.id),['fc']);
-assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,fc:'no',ap:'yes'}),[]);
+const filter={levels:new Set(['IN','AT']),query:'',grades:new Set(),onlyPush:false,min:'',max:''};
+const expectedPresets={fc:['ap','fc'],'not-fc':['v','fail'],ap:['ap'],'not-ap':['fc','v','fail']};
+for(const [id,expected] of Object.entries(expectedPresets)){
+  const draft={...filter,grades:new Set(['F']),clear:true};phigrosPresentation.applyGradePreset(draft,id);
+  assert.deepEqual(phigrosPresentation.scores(filterRecords,draft).map(r=>r.id),expected);
+  assert.equal(draft.clear,false);
+}
+assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,grades:new Set(['FC'])}).map(r=>r.id),['fc']);
 assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,grades:new Set(['Phi','V']),min:'15.5'}).map(r=>r.id),['ap','v']);
 assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,clear:true,levels:new Set(['IN'])}).map(r=>r.id),['ap','fc']);
 assert.deepEqual(phigrosPresentation.scores(filterRecords,{...filter,query:'combo',max:'15.2'}).map(r=>r.id),['fc']);

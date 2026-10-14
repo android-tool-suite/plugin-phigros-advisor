@@ -2,7 +2,7 @@
   const pages = ['总览','成绩','时间线','定数表'];
   const trendViews = new Map();
   const state = {page:'总览',scoresPage:'全部成绩',trendDays:30,profiles:{formatVersion:1,profiles:[],selectedProfile:null,widget:{}},tokens:{formatVersion:1,tokens:[]},catalog:[],analysisFiles:new Map(),save:null,snapshot:null,pushTargets:{},timeline:[],pushStatus:'loading',pushPromise:null,loadedProfileId:null,query:'',levels:new Set(['IN','AT']),login:null,loginTimer:null,loading:false,pendingDelete:null,listPage:0,historyDays:30,preview:null,accountEditing:null};
-  const defaultFilters=()=>({query:'',levels:new Set(['IN','AT']),min:'',max:'',grades:new Set(),fc:'any',ap:'any',clear:false});
+  const defaultFilters=()=>({query:'',levels:new Set(['IN','AT']),min:'',max:'',grades:new Set(),onlyPush:false,clear:false});
   Object.assign(state,{catalogStore:phigrosCatalogs.create(),catalogChosen:false,catalogCode:null,catalogBefore:null,catalogCompare:false,catalogOverview:false,catalogOrder:'newest',catalogAdjustedOnly:false,catalogChange:'changed',historyMode:'push',historyPage:0,recheckReport:''});
   const pageFilters={scores:defaultFilters(),catalog:defaultFilters(),diff:{...defaultFilters(),levels:new Set(['EZ','HD','IN','AT'])}};
   const filterKey=()=>state.page==='定数表'?(state.catalogCompare?'diff':'catalog'):'scores';
@@ -226,9 +226,9 @@
   function refreshFilterDialog(){
     const dialog=document.getElementById('filter-dialog');if(!dialog?.open)return;
     document.getElementById('filter-title').textContent=state.page==='定数表'?'筛选定数表':'筛选成绩';
-    if(!filterDraft||filterDraftKey!==filterKey()){filterDraftKey=filterKey();filterDraft=cloneFilter(currentFilters());}document.getElementById('filter-content').innerHTML=phigrosStudio.filters(filterDraft,state.page==='定数表');bindFilters();
+    if(!filterDraft||filterDraftKey!==filterKey()){filterDraftKey=filterKey();filterDraft=cloneFilter(currentFilters());}document.getElementById('filter-content').innerHTML=phigrosStudio.filters(filterDraft,state.page==='定数表',!!state.snapshot?.rule);bindFilters();
   }
-  function openFilters(){const dialog=document.getElementById('filter-dialog');if(!dialog.open)dialog.showModal();refreshFilterDialog();backNavigation.sync();}
+  function openFilters(){const dialog=document.getElementById('filter-dialog');if(!dialog.open){filterDraftKey=filterKey();filterDraft=cloneFilter(currentFilters());dialog.showModal();}refreshFilterDialog();backNavigation.sync();}
   function recordCard(record,rank=''){const identity=phigrosRks.identity(record),isBoard=state.scoresPage==='B30',effective=isBoard?null:phigrosRks.effectiveTarget(record,state.snapshot);return phigrosStudio.record(record,rank,pushLabel(identity,record.score),effective,isBoard?'b30':'all');}
   function bind(){byId('open-filters')?.addEventListener('click',openFilters);byId('add-account')?.addEventListener('click',()=>{state.addingAccount=true;state.accountEditing=null;renderAccountsDialog();});byId('accounts-list')?.addEventListener('click',()=>{state.addingAccount=false;state.reloginId=null;state.accountEditing=null;renderAccountsDialog();});all('.manage-account').forEach(button=>button.onclick=()=>{state.accountEditing=button.dataset.id;renderAccountsDialog();});byId('add-token')?.addEventListener('click',()=>{const profile=state.profiles.profiles.find(item=>item.id===state.reloginId);ui['token-label'].value=profile?.label||'';ui['token-server'].value=profile?.server||document.querySelector('#accounts-content #login-server')?.value||'CN';ui['token-dialog'].showModal();});all('.tap-login').forEach(button=>button.onclick=()=>startLogin(document.querySelector('#accounts-content #login-server')?.value||'CN'));byId('open-login')?.addEventListener('click',()=>ats.call('app.openExternal',{url:state.login.loginUrl}).catch(error=>message(error.message,'danger')));renderLoginQr();all('.select-token').forEach(button=>button.onclick=()=>runAction(async()=>{const next={...state.profiles,selectedProfile:button.dataset.id};state.catalogChosen=false;await writeDataset('profiles',encode(next));entryProfileId=null;state.profiles=next;state.listPage=0;state.accountEditing=null;document.getElementById('accounts-dialog').close();await load();}));all('.delete-token').forEach(button=>button.onclick=()=>{state.pendingDelete={id:button.dataset.id,removeData:true};render();});byId('confirm-delete-token')?.addEventListener('click',()=>runAction(()=>deleteToken(state.pendingDelete.id,state.pendingDelete.removeData),state.pendingDelete.removeData?'delete-profile':'logout'));byId('cancel-delete-token')?.addEventListener('click',()=>{state.pendingDelete=null;render();});byId('sync')?.addEventListener('click',manualSync);byId('profile-image')?.addEventListener('click',()=>exportImage('profile'));byId('b30-image')?.addEventListener('click',()=>exportImage('b30'));byId('record-search')?.addEventListener('input',event=>{state.query=event.target.value;state.listPage=0;applyFilters();});all('.level-filter').forEach(button=>button.onclick=()=>{const level=button.dataset.level;state.levels.has(level)?state.levels.delete(level):state.levels.add(level);button.classList.toggle('active',state.levels.has(level));button.setAttribute('aria-pressed',String(state.levels.has(level)));state.listPage=0;applyFilters();});}
   async function runAction(action,operation){setLoading(true);try{await (operation?operations.run(operation,action):action());}catch(error){message(error.message||'操作失败','danger');if(byId('image-dialog')?.open)byId('image-status').textContent=error.message||'操作失败，请重试';}finally{setLoading(false);}}
@@ -257,7 +257,7 @@
 
     bindFilters();bindRecordActions();
     all('.open-catalog').forEach(button=>button.onclick=()=>pager.goTo('定数表'));
-    all('.stat-link').forEach(button=>button.onclick=()=>{pageFilters.scores={...defaultFilters(),levels:new Set([button.dataset.level]),fc:button.dataset.stat==='FC'?'yes':'any',ap:button.dataset.stat==='AP'?'yes':'any',clear:button.dataset.stat==='Clear'};state.scoresPage='全部成绩';listPages['全部成绩']=0;pager.goTo('成绩');render();});
+    all('.stat-link').forEach(button=>button.onclick=()=>selectStat(button.dataset.level,button.dataset.stat));
     byId('overview-b30-image')?.addEventListener('click',()=>exportImage('b30'));all('.go-tokens').forEach(button=>button.addEventListener('click',openAccounts));all('.scores-tab').forEach(button=>button.onclick=()=>{state.scoresPage=button.dataset.page;render();});
     byId('update-catalog')?.addEventListener('click',updateCatalog);
     all('.history-mode').forEach(button=>button.onclick=()=>{state.historyMode=button.dataset.mode;state.historyPage=0;render();});
@@ -301,10 +301,11 @@
   function bindFilters(){
     if(!document.getElementById('filter-dialog')?.open||!byId('results'))return;
     const filter=filterDraft;
-    const refresh=()=>{const error=filterValidation(filter);const errorNode=byId('filter-error');errorNode.textContent=error;errorNode.hidden=!error;document.getElementById('filter-close').disabled=!!error;byId('filter-preview').textContent=error?'':filteredRecords(filter).length+(state.page==='定数表'?' 张谱面符合条件':' 条成绩符合条件');all('[data-grade]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.grade==='any'?!filter.grades.size:filter.grades.has(button.dataset.grade))));all('[data-completion]').forEach(button=>button.setAttribute('aria-pressed',String(filter[button.dataset.completion]===button.dataset.value)));all('[data-band]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.band===''?filter.min===''&&filter.max==='':filter.min===button.dataset.band&&filter.max===(Number(button.dataset.band)+.9).toFixed(1))));};
+    const refresh=()=>{const error=filterValidation(filter);const errorNode=byId('filter-error');errorNode.textContent=error;errorNode.hidden=!error;document.getElementById('filter-close').disabled=!!error;byId('filter-preview').textContent=error?'':filteredRecords(filter).length+(state.page==='定数表'?' 张谱面符合条件':' 条成绩符合条件');all('[data-grade]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.grade==='any'?!filter.grades.size:filter.grades.has(button.dataset.grade))));all('[data-grade-preset]').forEach(button=>button.setAttribute('aria-pressed',String(phigrosPresentation.matchesGradePreset(filter,phigrosPresentation.gradePresets.find(preset=>preset.id===button.dataset.gradePreset)))));all('[data-only-push]').forEach(input=>{input.checked=!!filter.onlyPush;input.setAttribute('aria-checked',String(input.checked));input.disabled=!state.snapshot?.rule&&!filter.onlyPush;});all('[data-band]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.band===''?filter.min===''&&filter.max==='':filter.min===button.dataset.band&&filter.max===(Number(button.dataset.band)+.9).toFixed(1))));};
     for(const key of ['min','max'])byId(`constant-${key}`).oninput=event=>{filter[key]=event.target.validity.badInput?'invalid':event.target.value;refresh();};
     all('[data-grade]').forEach(button=>button.onclick=()=>{const grade=button.dataset.grade;if(grade==='any')filter.grades.clear();else filter.grades.has(grade)?filter.grades.delete(grade):filter.grades.add(grade);refresh();});
-    all('[data-completion]').forEach(button=>button.onclick=()=>{filter[button.dataset.completion]=button.dataset.value;refresh();});
+    all('[data-grade-preset]').forEach(button=>button.onclick=()=>{phigrosPresentation.applyGradePreset(filter,button.dataset.gradePreset);refresh();});
+    all('[data-only-push]').forEach(input=>input.onchange=()=>{if(input.checked&&!state.snapshot?.rule){input.checked=!!filter.onlyPush;return;}filter.onlyPush=input.checked;refresh();});
     all('[data-band]').forEach(button=>button.onclick=()=>{filter.min=button.dataset.band;filter.max=filter.min===''?'':(Number(filter.min)+.9).toFixed(1);byId('constant-min').value=filter.min;byId('constant-max').value=filter.max;refresh();});
     byId('reset-filters').onclick=()=>{filterDraft=filterDraftKey==='diff'?{...defaultFilters(),levels:new Set(['EZ','HD','IN','AT'])}:defaultFilters();refreshFilterDialog();};refresh();
   }
@@ -321,19 +322,24 @@
     await ats.writeDataset('profiles',encode(profiles));state.profiles=profiles;state.pendingDelete=null;state.accountEditing=null;
     await load();message(removeData?'档案、同步凭据、成绩与历史已删除':'登录状态已移除，本地成绩和历史继续保留','success');
   }
-  function filterValidation(filter){return phigrosPresentation.constantRangeError(filter)||(state.page!=='定数表'&&filter.ap==='yes'&&filter.fc==='no'?'AP 同时满足 FC，请调整完成情况。':'');}
+  function selectStat(level,stat){
+    const filter={...defaultFilters(),levels:new Set([level]),clear:stat==='Clear'};
+    if(stat==='FC'||stat==='AP')phigrosPresentation.applyGradePreset(filter,stat==='FC'?'fc':'ap');
+    pageFilters.scores=filter;state.scoresPage='全部成绩';listPages['全部成绩']=0;pager.goTo('成绩');render();
+  }
+  function filterValidation(filter){return phigrosPresentation.constantRangeError(filter)||(state.page!=='定数表'&&filter.onlyPush&&!state.snapshot?.rule?'定数未补齐，暂时无法判断可推分成绩。':'');}
   function scoreRecords(){return state.snapshot?phigrosRks.scoreList(state.snapshot):state.save?.records||[];}
-  function filteredRecords(filter){const catalog=state.page==='定数表';return catalog?(state.catalogCompare?phigrosCatalogs.diff(state.catalogStore.versions.get(state.catalogBefore),state.catalogStore.versions.get(state.catalogCode)).filter(record=>filter.levels.has(record.level)&&(!filter.query||`${record.id} ${record.title}`.toLowerCase().includes(filter.query.toLowerCase()))&&phigrosPresentation.inConstantRange(record.after??record.before,filter)&&(state.catalogChange==='all'||state.catalogChange==='changed'&&record.change!=='same'||record.change===state.catalogChange)):phigrosPresentation.charts(state.catalog,filter.levels,filter.query,filter)):phigrosPresentation.scores(scoreRecords(),filter);}
+  function filteredRecords(filter){const catalog=state.page==='定数表';return catalog?(state.catalogCompare?phigrosCatalogs.diff(state.catalogStore.versions.get(state.catalogBefore),state.catalogStore.versions.get(state.catalogCode)).filter(record=>filter.levels.has(record.level)&&(!filter.query||`${record.id} ${record.title}`.toLowerCase().includes(filter.query.toLowerCase()))&&phigrosPresentation.inConstantRange(record.after??record.before,filter)&&(state.catalogChange==='all'||state.catalogChange==='changed'&&record.change!=='same'||record.change===state.catalogChange)):phigrosPresentation.charts(state.catalog,filter.levels,filter.query,filter)):phigrosPresentation.scores(scoreRecords(),filter,state.snapshot);}
   function applyFilters(){
     const target=byId('results');if(!target)return;
-    const catalog=state.page==='定数表',filter=currentFilters();
+    const catalog=state.page==='定数表',filter=currentFilters(),pushUnavailable=!catalog&&filter.onlyPush&&!state.snapshot?.rule;
     const allScores=catalog?[]:scoreRecords();
     const records=filteredRecords(filter);
     const error=byId('filter-error');if(error){error.textContent=phigrosPresentation.constantRangeError(filter);error.hidden=!error.textContent;}
     if(byId('filter-summary')){const summary=phigrosStudio.filterSummary(filter,catalog);byId('filter-summary').textContent=summary;byId('filter-summary').hidden=!summary;}
     if(byId('open-filters')){const count=phigrosStudio.filterCount(filter,catalog);byId('open-filters').setAttribute('aria-label','筛选'+(count?'，'+count+' 项已应用':''));}
     const pages=Math.max(1,Math.ceil(records.length/40));state.listPage=Math.min(state.listPage,pages-1);
-    byId('result-count').textContent=catalog?`${records.length} 张`:`${records.length} / ${allScores.length} 条`;
+    byId('result-count').textContent=pushUnavailable?'暂时无法判断':catalog?`${records.length} 张`:`${records.length} / ${allScores.length} 条`;
     byId('result-count').title=catalog?'定数从高到低分组':state.snapshot?'保留原 RKS 排序序号':'按存档顺序展示，定数待补齐';
     const counts=new Map();if(catalog)records.forEach(record=>{const major=Math.floor(record.constant);counts.set(major,(counts.get(major)||0)+1);});
     let group=null;
@@ -342,7 +348,7 @@
       if(state.catalogCompare)return `<article class="catalog-row"><strong>${phigrosHistoryViews.number(record.before,1)} → ${phigrosHistoryViews.number(record.after,1)}</strong><div><strong>${escapeHtml(record.title)}</strong><p>${{up:'上调',down:'下调',added:'新增',removed:'移除',same:'未变化'}[record.change]}${record.before!==null&&record.after!==null?' '+(record.delta>=0?'+':'')+record.delta.toFixed(1):''}</p></div><strong data-level="${record.level}">${record.level}</strong></article>`;
       const major=Math.floor(record.constant),heading=major!==group?`<h3 class="catalog-group-heading">${major} · ${counts.get(major)} 张谱面</h3>`:'';group=major;
       return `${heading}<article class="catalog-row"><strong class="catalog-constant" data-level="${record.level}">${record.constant.toFixed(1)}</strong><div class="catalog-song"><strong>${escapeHtml(record.title)}</strong><small>${escapeHtml(record.composer||record.id)}</small></div><strong data-level="${record.level}">${record.level}</strong></article>`;
-    }).join('')||'<div class="empty">没有符合条件的谱面或成绩。</div>';
+    }).join('')||(pushUnavailable?'<div class="empty" role="status">定数未补齐，暂时无法判断可推分成绩。可在筛选中关闭“仅看可推分”。</div>':'<div class="empty">没有符合条件的谱面或成绩。</div>');
     const pagination=byId('result-pager');pagination.hidden=pages<=1;
     pagination.innerHTML=`<button id="previous-results" class="secondary" ${state.listPage?'':'disabled'}>上一页</button><span>${state.listPage+1} / ${pages}</span><button id="next-results" class="secondary" ${state.listPage+1<pages?'':'disabled'}>下一页</button>`;
     byId('previous-results').onclick=()=>{state.listPage--;applyFilters();target.scrollIntoView({block:'start'});};byId('next-results').onclick=()=>{state.listPage++;applyFilters();target.scrollIntoView({block:'start'});};
@@ -383,7 +389,7 @@
   function formatMoney(values){const units=['KiB','MiB','GiB','TiB','PiB'],parts=[];for(let index=values.length-1;index>=0;index--)if(Number(values[index])>0)parts.push(`${values[index]} ${units[index]||'?'}`);return parts.join(' · ')||'0 KiB';}
   const backNavigation=createPluginBackNavigation({client:ats,document});
   ui.refresh.onclick=load;
-  document.getElementById('filter-close').onclick=()=>{if(!filterDraft||filterValidation(filterDraft))return;pageFilters[filterDraftKey]=cloneFilter(filterDraft);state.listPage=0;document.getElementById('filter-dialog').close();render();};document.getElementById('filter-dialog').addEventListener('close',()=>{filterDraft=null;filterDraftKey=null;});
+  document.getElementById('filter-close').onclick=()=>{if(!filterDraft||filterValidation(filterDraft))return;pageFilters[filterDraftKey]=cloneFilter(filterDraft);state.listPage=0;document.getElementById('filter-dialog').close();render();};document.getElementById('filter-dialog').addEventListener('close',()=>{if(document.getElementById('filter-dialog').open)return;filterDraft=null;filterDraftKey=null;});
   document.getElementById('accounts-open').onclick=openAccounts;
   document.getElementById('accounts-dialog').addEventListener('cancel',event=>{
     if(state.pendingDelete){event.preventDefault();state.pendingDelete=null;renderAccountsDialog();}

@@ -1,6 +1,6 @@
 (() => {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const levels = ['EZ','HD','IN','AT'], grades = ['Phi','FC','V','S','A','B','C','F'];
+  const levels = ['EZ','HD','IN','AT'];
   function formatDateTime(value) {
     if (value == null || value === '') return '时间未知';
     const parsed = new Date(typeof value === 'number' ? value : Date.parse(value));
@@ -29,14 +29,18 @@
       filter.min !== '' || filter.max !== '' ? `定数 ${filter.min || '不限'}–${filter.max || '不限'}` : '',
       !catalog && filter.grades.size ? [...filter.grades].join(' / ') : '',
       !catalog && filter.clear ? 'Clear' : '',
-      !catalog && filter.fc !== 'any' ? (filter.fc === 'yes' ? 'FC' : '非 FC') : '',
-      !catalog && filter.ap !== 'any' ? (filter.ap === 'yes' ? 'AP' : '非 AP') : ''].filter(Boolean).join(' · ');
+      !catalog && filter.onlyPush ? '仅看可推分' : ''].filter(Boolean).join(' · ');
   }
-  function filters(filter, catalog, open) {
-    return `<div class="filter-content"><h3>定数范围</h3><div class="constant-range"><label>最低定数<input id="constant-min" type="number" min="0" step="0.1" inputmode="decimal" placeholder="不限" value="${esc(filter.min)}"></label><span aria-hidden="true">—</span><label>最高定数<input id="constant-max" type="number" min="0" step="0.1" inputmode="decimal" placeholder="不限" value="${esc(filter.max)}"></label></div><small>包含上下限，可只填写一端。</small><p id="filter-error" role="status" class="danger-text" hidden></p><p id="filter-preview" class="supporting" role="status"></p>${catalog ? `<div class="filter-chips">${[['','不限'],['14','14.0–14.9'],['15','15.0–15.9'],['16','16.0–16.9']].map(([value, label]) => chip(label, value === '' ? filter.min === '' && filter.max === '' : filter.min === value && filter.max === (Number(value) + .9).toFixed(1), `data-band="${value}"`)).join('')}</div>` : `<h3>成绩评级</h3><div class="filter-chips">${chip('不限', !filter.grades.size, 'data-grade="any"')}${grades.map(grade => chip(grade, filter.grades.has(grade), `data-grade="${grade}"`)).join('')}</div><small>Phi 表示 AP；AP 同时满足 FC。</small>${[['fc','是否 FC'],['ap','是否 AP']].map(([key, title]) => `<h3>${title}</h3><div class="filter-chips">${[['any','不限'],['yes','是'],['no','否']].map(([value, label]) => chip(label, filter[key] === value, `data-completion="${key}" data-value="${value}"`)).join('')}</div>`).join('')}${filter.clear ? '<p>当前仅显示 Clear 成绩（分数 ≥ 700,000）。</p>' : ''}`}<button type="button" id="reset-filters" class="text-button" data-browse>重置${catalog ? '定数表' : '成绩'}筛选</button></div>`;
+  function filters(filter, catalog, canPush = true) {
+    const range=`<h3>定数范围</h3><div class="constant-range"><label>最低定数<input id="constant-min" type="number" min="0" step="0.1" inputmode="decimal" placeholder="不限" value="${esc(filter.min)}"></label><span aria-hidden="true">—</span><label>最高定数<input id="constant-max" type="number" min="0" step="0.1" inputmode="decimal" placeholder="不限" value="${esc(filter.max)}"></label></div><small>包含上下限，可只填写一端。</small><p id="filter-error" role="status" class="danger-text" hidden></p>`;
+    const preview='<p id="filter-preview" class="supporting" role="status"></p>';
+    if(catalog)return `<div class="filter-content">${range}${preview}<div class="filter-chips">${[['','不限'],['14','14.0–14.9'],['15','15.0–15.9'],['16','16.0–16.9']].map(([value, label]) => chip(label, value === '' ? filter.min === '' && filter.max === '' : filter.min === value && filter.max === (Number(value) + .9).toFixed(1), `data-band="${value}"`)).join('')}</div><button type="button" id="reset-filters" class="text-button" data-browse>重置定数表筛选</button></div>`;
+    const rating=`<section class="filter-section" aria-labelledby="filter-rating-title"><h3 id="filter-rating-title">成绩评级</h3><div class="filter-grade-presets" role="group" aria-label="成绩快捷预设">${phigrosPresentation.gradePresets.map(preset=>chip(preset.label,phigrosPresentation.matchesGradePreset(filter,preset),`data-grade-preset="${preset.id}"`)).join('')}</div><div class="filter-chips" role="group" aria-label="成绩评级多选">${chip('不限',!filter.grades.size,'data-grade="any"')}${phigrosPresentation.grades.map(grade=>chip(grade,filter.grades.has(grade),`data-grade="${grade}"`)).join('')}</div><small>Phi 表示 AP；AP 同时满足 FC。</small></section>`;
+    const push=`<label class="filter-switch-row"><span class="filter-switch-copy"><strong>仅看可推分</strong><small>${canPush?'按实际 RKS 增长判断，可与评级组合。':'定数未补齐，暂时无法判断可推分成绩。'}</small></span><span class="filter-switch"><input type="checkbox" role="switch" aria-label="仅看可推分" aria-checked="${!!filter.onlyPush}" data-only-push ${!canPush&&!filter.onlyPush?'disabled':''} ${filter.onlyPush?'checked':''}><span class="filter-switch-track" aria-hidden="true"></span></span></label>`;
+    return `<div class="filter-content">${preview}${rating}${push}<section class="filter-section">${range}</section>${filter.clear?'<p>当前仅显示 Clear 成绩（分数 ≥ 700,000）。</p>':''}<button type="button" id="reset-filters" class="text-button" data-browse>重置成绩筛选</button></div>`;
   }
   function filterCount(filter, catalog){
-    return Number(filter.min!==''||filter.max!=='')+Number(!catalog&&filter.grades.size>0)+Number(!catalog&&filter.fc!=='any')+Number(!catalog&&filter.ap!=='any')+Number(!catalog&&filter.clear);
+    return Number(filter.min!==''||filter.max!=='')+Number(!catalog&&filter.grades.size>0)+Number(!catalog&&!!filter.onlyPush)+Number(!catalog&&filter.clear);
   }
   function searchToolbar(filter,catalog){
     const count=filterCount(filter,catalog);

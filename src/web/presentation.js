@@ -72,6 +72,20 @@
   const grade = record => record.score >= 1000000 ? 'Phi' : record.fc ? 'FC' : record.score >= 960000 ? 'V' : record.score >= 920000 ? 'S' : record.score >= 880000 ? 'A' : record.score >= 820000 ? 'B' : record.score >= 700000 ? 'C' : 'F';
   const isAp = record => Number(record.score) >= 1000000;
   const isFc = record => isAp(record) || !!record.fc;
+  const grades = Object.freeze(['Phi','FC','V','S','A','B','C','F']);
+  const gradePresets = Object.freeze([
+    {id:'fc', label:'仅看 FC（含 AP）', grades:['Phi','FC']},
+    {id:'not-fc', label:'排除 FC（含 AP）', grades:['V','S','A','B','C','F']},
+    {id:'ap', label:'仅看 AP', grades:['Phi']},
+    {id:'not-ap', label:'排除 AP', grades:['FC','V','S','A','B','C','F']},
+  ].map(preset => Object.freeze({...preset, grades:Object.freeze(preset.grades)})));
+  const matchesGradePreset = (filter, preset) => filter.grades.size === preset.grades.length && preset.grades.every(value => filter.grades.has(value));
+  function applyGradePreset(filter, id) {
+    const preset = gradePresets.find(value => value.id === id);
+    if (!preset) throw new Error('未知成绩评级预设');
+    filter.grades = new Set(preset.grades);
+    filter.clear = false;
+  }
   function constantRangeError({min = '', max = ''} = {}) {
     if ([min, max].some(value => value !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0))) return '定数需要是大于或等于 0 的数字。';
     return min !== '' && max !== '' && Number(min) > Number(max) ? '最低定数不能大于最高定数。' : '';
@@ -81,16 +95,15 @@
     if ((min !== '' || max !== '') && (constant == null || !Number.isFinite(Number(constant)))) return false;
     return !constantRangeError(filter) && (min === '' || constant >= Number(min)) && (max === '' || constant <= Number(max));
   }
-  function scores(records, filter) {
+  function scores(records, filter, snapshot = null) {
     const query = (filter.query || '').trim().toLowerCase(), grades = filter.grades || new Set();
     return records.filter(record => filter.levels.has(record.level) && (!query || `${record.id} ${record.title}`.toLowerCase().includes(query)) &&
       inConstantRange(record.constant, filter) && (!grades.size || grades.has(grade(record))) &&
-      (!filter.fc || filter.fc === 'any' || (filter.fc === 'yes' ? isFc(record) : record.fc === false && !isAp(record))) &&
-      (!filter.ap || filter.ap === 'any' || isAp(record) === (filter.ap === 'yes')) &&
+      (!filter.onlyPush || phigrosRks.canIncreaseRks(record, snapshot)) &&
       (!filter.clear || Number(record.score) >= 700000));
   }
   function songHistory(events, id, level) {
     return timeline(events, 0).map(event => ({...event, changes:(event.changes || []).filter(change => change.id === id && (!level || change.level === level))})).filter(event => event.changes.length);
   }
-  window.phigrosPresentation = {catalog, charts, timeline, rksTrend, historyEvent, appendHistory, meaningfulEvent, grade, isAp, isFc, constantRangeError, inConstantRange, scores, songHistory};
+  window.phigrosPresentation = {catalog, charts, timeline, rksTrend, historyEvent, appendHistory, meaningfulEvent, grade, isAp, isFc, grades, gradePresets, matchesGradePreset, applyGradePreset, constantRangeError, inConstantRange, scores, songHistory};
 })();

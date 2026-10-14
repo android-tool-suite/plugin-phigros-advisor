@@ -31,5 +31,9 @@
     if(beats(constant,phiCutoff))return {status:'ready',targetAccuracy:100,boardSize,inBoard,route:'phi'};
     return {status:'impossible',targetAccuracy:null,boardSize,inBoard};
   }
-  globalThis.phigrosRks = {chart,calculate,identity,nextDisplayedThreshold,pushTarget,pushTargets,scoreList,effectiveTarget};
+  function canIncreaseRks(record,snapshot){
+    const accuracy=Number(record.accuracy);
+    return record.accuracy!=null&&Number.isFinite(accuracy)&&accuracy>=0&&accuracy<100&&Number(record.score)<1000000&&effectiveTarget(record,snapshot).status==='ready';
+  }
+  globalThis.phigrosRks = {chart,calculate,identity,nextDisplayedThreshold,pushTarget,pushTargets,scoreList,effectiveTarget,canIncreaseRks};
 })();

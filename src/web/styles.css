@@ -106,7 +106,7 @@ main.pager-layout>header,main.pager-layout>#accounts,main.pager-layout>#tabs,mai
 .difficulty-table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .difficulty-table th,.difficulty-table td{text-align:center;padding:var(--ats-space-sm) 2px;font-weight:var(--ats-type-body-medium-weight)}
 .difficulty-table th:first-child{text-align:left;width:44px;font-size:var(--ats-type-body-small-size);color:var(--ats-on-surface-variant)}
-.difficulty-table thead,.difficulty-table tbody tr+tr{border-bottom:1px solid var(--ats-outline-variant)}
+.difficulty-table thead th,.difficulty-table tbody tr:not(:last-child)>th,.difficulty-table tbody tr:not(:last-child)>td{border-bottom:1px solid var(--ats-outline-variant)}
 .trend-ranges{gap:var(--ats-space-xs)}.trend-ranges button{flex:1;min-width:0;min-height:44px;padding:var(--ats-space-sm) 4px;border-radius:var(--ats-chip-radius);font-size:var(--ats-type-label-medium-size);white-space:nowrap}
 .trend-plot{position:relative;width:100%;height:198px;min-width:0}.trend-plot svg{display:block;width:100%;height:198px;overflow:visible}
 .trend-plot text{font:11px var(--ats-font-family);fill:var(--ats-on-surface-variant)}

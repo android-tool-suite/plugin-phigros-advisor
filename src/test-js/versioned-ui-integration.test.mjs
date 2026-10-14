@@ -6,10 +6,13 @@ import vm from 'node:vm';
 const context=vm.createContext({console});context.window=context;
 for(const file of ['rks','presentation','studio','history-views'])vm.runInContext(readFileSync(new URL(`../web/${file}.js`,import.meta.url),'utf8'),context);
 test('unknown constants remain visible without numeric bounds and never match a numeric range',()=>{
-  const records=[{id:'unknown',title:'Unknown',level:'IN',constant:null,score:800000,accuracy:90,fc:null},{id:'known',title:'Known',level:'IN',constant:15,score:800000,accuracy:90,fc:false}],filter={levels:new Set(['IN']),query:'',grades:new Set(),fc:'any',ap:'any',min:'',max:''};
+  const records=[{id:'unknown',title:'Unknown',level:'IN',constant:null,score:800000,accuracy:90,fc:null},{id:'known',title:'Known',level:'IN',constant:15,score:800000,accuracy:90,fc:false}],filter={levels:new Set(['IN']),query:'',grades:new Set(),onlyPush:false,min:'',max:''};
   assert.equal(context.phigrosPresentation.scores(records,filter).length,2);
   assert.deepEqual(Array.from(context.phigrosPresentation.scores(records,{...filter,min:'0',max:'5'})),[]);
-  assert.equal(context.phigrosPresentation.scores(records,{...filter,fc:'no'})[0].id,'known');
+  context.phigrosPresentation.applyGradePreset(filter,'not-fc');
+  assert.equal(context.phigrosPresentation.scores(records,filter).length,2);
+  assert.equal(records[0].fc,null);
+  assert.deepEqual(Array.from(context.phigrosPresentation.scores(records,{...filter,onlyPush:true},context.phigrosRks.calculate(records))).map(record=>record.id),['known']);
 });
 test('a record with unknown FC does not claim a negative achievement or a zero constant',()=>{
   const html=context.phigrosStudio.record({id:'unknown',title:'Unknown',level:'IN',constant:null,score:800000,accuracy:90,fc:null},'01','待补齐定数');

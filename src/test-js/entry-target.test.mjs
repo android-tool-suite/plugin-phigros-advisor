@@ -67,6 +67,30 @@ test('exact RKS can grow even when the next two-decimal display change is unreac
   const result=simulate(records,candidate,target.targetAccuracy);
   assert.ok(result.overall>snapshot.overall);assert.equal(result.overall.toFixed(2),snapshot.overall.toFixed(2));
   assert.equal(phigrosRks.pushTarget(candidate,records,snapshot).targetAccuracy,null);
+  assert.equal(phigrosRks.canIncreaseRks(candidate,snapshot),true);
+  const filter={levels:new Set(['IN']),grades:new Set(),onlyPush:true};
+  assert.ok(phigrosPresentation.scores(records,filter,snapshot).some(record=>record.id===candidate.id));
+});
+test('pushable membership matches actual full-score growth on full and legacy boards',()=>{
+  const cases=[
+    [...phi,...best,r('candidate-best',15.4,80),r('zero-rks',16,65),r('cannot-grow',2,90)],
+    [...Array.from({length:30},(_,i)=>r('high-'+i,18,99)),r('candidate-phi',10,90)],
+    [...Array.from({length:30},(_,i)=>r('z-ap-'+i,18,100,1000000)),r('a-equal',18,70)],
+    [r('incomplete',10),r('zero-rks',2,50)],
+  ];
+  for(const rule of ['p3-b27','p1-b19'])for(const records of cases){
+    const before=JSON.stringify(records),snapshot=phigrosRks.calculate(records,rule);
+    for(const record of snapshot.records){
+      const perfect=phigrosRks.calculate(records.map(item=>phigrosRks.identity(item)===phigrosRks.identity(record)?{...item,accuracy:100,score:1000000}:item),rule);
+      assert.equal(phigrosRks.canIncreaseRks(record,snapshot),perfect.overall>snapshot.overall,rule+' '+record.id);
+    }
+    assert.equal(JSON.stringify(records),before);
+  }
+});
+test('unknown calculation inputs and already-maximal records cannot be classified as pushable',()=>{
+  const record=r('candidate',15,90),snapshot=phigrosRks.calculate([record]);
+  assert.equal(phigrosRks.canIncreaseRks(record,null),false);
+  for(const candidate of [{...record,constant:null},{...record,accuracy:null},{...record,accuracy:NaN},{...record,accuracy:100},{...record,score:1000000}])assert.equal(phigrosRks.canIncreaseRks(candidate,snapshot),false);
 });
 test('all scores retain zero-RKS plays and rebuild an older display-target cache for every chart',async()=>{
   const low=r('low-accuracy',16,65),records=[...best,low],snapshot=phigrosRks.calculate(records);
