@@ -16,7 +16,7 @@ function fixture(){
     ats:{ready:new Promise(()=>{}),onEvent:()=>()=>{},call:async()=>({})},phigrosCatalogs:{create:()=>({versions:new Map()})},
     createLoadingFeedback:()=>()=>{},createFeedback:()=>()=>{},createPhigrosOperations:()=>({}),createPluginBackNavigation:()=>({sync(){}}),createTabPager:()=>({root:node,refresh(){},syncTabs(){},goTo(){}})
   });context.window=context;
-  for(const file of ['rks','presentation','studio'])vm.runInContext(readFileSync(new URL(`../web/${file}.js`,import.meta.url),'utf8'),context);
+  for(const file of ['rks','presentation','studio','local-saves','history-editor'])vm.runInContext(readFileSync(new URL(`../web/${file}.js`,import.meta.url),'utf8'),context);
   vm.runInContext(readFileSync(new URL('../web/app.js',import.meta.url),'utf8').replace(/\}\)\(\);\s*$/,'globalThis.controller={state,currentFilters,openFilters,filteredRecords,filterValidation,selectStat,applyFilters};})();'),context);
   const app=context.controller;app.state.page='成绩';app.state.snapshot=context.phigrosRks.calculate([{id:'a',level:'IN',title:'A',constant:14.5,score:950000,accuracy:96,fc:false},{id:'b',level:'AT',title:'B',constant:16.5,score:1000000,accuracy:100,fc:true}]);
   const input=(name,value)=>get(name).oninput({target:{value,validity:{badInput:false}}});

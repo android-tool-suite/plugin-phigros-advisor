@@ -7,7 +7,7 @@
   const problem=status=>['missing-catalog','missing-charts','mismatch'].includes(status);
   function notice(save) {
     const a=save?.analysis;if(!a||!problem(a.status))return '';
-    return `<section class="card verification" role="alert"><strong>${esc(phigrosHistory.statusText[a.status])}</strong>${a.status==='mismatch'?`<p>存档 RKS ${number(a.officialRks,8)} · 本地 ${number(a.calculatedRks,8)} · 差值 ${contribution(a.delta)}</p>`:''}${a.missing.length?`<p>${a.missing.length} 张谱面缺少定数</p>`:''}<div class="actions"><button id="update-catalog" class="secondary">更新定数并核对</button><button id="recheck-history" class="secondary">重新核对全部历史</button></div></section>`;
+    return `<section class="card verification" role="alert"><strong>${esc(phigrosHistory.statusText[a.status])}</strong>${a.status==='mismatch'?`<p>存档 RKS ${number(a.officialRks,8)} · 本地 ${number(a.calculatedRks,8)} · 差值 ${contribution(a.delta)}</p>`:''}${a.missing.length?`<p>${a.missing.length} 张谱面缺少定数</p>`:''}<div class="actions"><button id="update-catalog" class="secondary">更新定数并核对</button><button id="edit-history" class="secondary">整理时间线</button><button id="recheck-history" class="secondary">重新核对全部历史</button></div></section>`;
   }
   function changedFields(old,next,includeRks=false) {
     const fields=[...(!includeRks?[['score','分数',0]]:[]),['accuracy','ACC',4],...(includeRks?[['constant','定数',1],['rks','单曲 RKS',8]]:[])];
@@ -30,18 +30,19 @@
     return {pairs,remaining:[...rows.filter(r=>r.kind==='retained'),...entered.slice(pairs.length),...exited.slice(pairs.length)]};
   }
   function detail(e,mode) {
+    const annotation=(e.note?`<p class="history-node-note">${esc(e.note)}</p>`:'')+(e.members?`<p class="supporting">合并 ${e.members.length} 个节点 · ${esc(phigrosHistory.date(e.rangeStart))} 起</p>`:'');
     const names=new Map();
     const remember=r=>{if(!r)return;const name=r.title||r.id;if(!names.has(name))names.set(name,new Set());names.get(name).add(r.id);};
     (e.changes||[]).forEach(remember);
     (e.analysis?.phases||[]).forEach(p=>p.groups.forEach(g=>g.rows.forEach(r=>{remember(r.old);remember(r.next);})));
     const label=r=>title(r)+(names.get(r.title||r.id)?.size>1?` · ${esc(r.composer||r.id)}`:'');
-    if(mode==='all')return scoreChanges(e).map(c=>{
+    if(mode==='all')return annotation+scoreChanges(e).map(c=>{
       const fields=changedFields({score:c.oldScore,accuracy:c.oldAccuracy},{score:c.newScore,accuracy:c.newAccuracy});
       if(typeof c.oldFc==='boolean'&&typeof c.newFc==='boolean'&&c.oldFc!==c.newFc)fields.push(`FC ${c.oldFc?'是':'否'} → ${c.newFc?'是':'否'}`);
       return `<div class="timeline-item"><strong>${label(c)}</strong>${c.oldScore==null?'<p>新增成绩</p>':''}${fields.map(f=>`<p>${f}</p>`).join('')}</div>`;
     }).join('');
     if(e.schemaVersion!==2)return '<p role="status">旧版历史未保存完整计分依据，可查看当时的成绩变化；重新核对后可查看贡献详情。</p>'+ (detail(e,'all')||'<p>此节点没有保存谱面成绩变化。</p>');
-    const a=e.analysis;let html='';
+    const a=e.analysis;let html=annotation;
     if(a.status==='pending'||a.status==='mismatch')html+='<p role="alert">定数缺失或 RKS 校验不一致，请重新核对。</p>';
     for(const p of a.phases){
       if(!p.groups.some(g=>g.rows.length))continue;
@@ -56,12 +57,13 @@
       html+='</section>';
     }
     if(a.unexplained!==null&&Math.abs(a.unexplained)>phigrosHistory.tolerance)html+=`<p role="alert">未解释差值 ${contribution(a.unexplained)}，请更新定数后重新核对。</p>`;
+    if(e.origin==='upload'&&scoreChanges(e).length)html+=`<section class="history-phase"><h3>上传存档导致的成绩变化</h3>${detail(e,'all')}</section>`;
     return html;
   }
   function timeline(events,{mode='push',page=0}={}) {
     const list=events.filter(e=>mode==='all'?scoreChanges(e).length:phigrosHistory.isPush(e)).sort((a,b)=>b.timestamp-a.timestamp);
     const pages=Math.max(1,Math.ceil(list.length/20));page=Math.min(page,pages-1);
-    const html=`<nav class="scores-tabs" aria-label="时间线视图">${[['push','RKS 时间线'],['all','成绩时间线']].map(([id,label])=>`<button class="secondary history-mode" data-mode="${id}" aria-pressed="${mode===id}">${label}</button>`).join('')}</nav><div class="history-toolbar"><p>${list.length} 个节点 · 两次同步之间的变化</p><button id="recheck-history" class="secondary">重新核对全部历史</button></div><div class="list">${list.slice(page*20,(page+1)*20).map((e,index)=>`<details data-event-index="${index}" class="card history-event"><summary><strong>${esc(phigrosHistory.date(e.saveTimestamp||e.timestamp))}</strong><p>${mode==='all'?`${scoreChanges(e).length} 项成绩变化`:`${number(e.newRks)} RKS · 净变化 ${signed(e.schemaVersion===2?(e.analysis.officialDelta??e.analysis.calculatedDelta):e.newRks-e.oldRks)}`}</p></summary><div class="history-details"></div></details>`).join('')||'<div class="empty">此范围内没有对应变化。</div>'}</div><div class="pager"><button id="history-prev" class="secondary" ${page===0?'disabled':''}>上一页</button><span>${page+1} / ${pages}</span><button id="history-next" class="secondary" ${page+1===pages?'disabled':''}>下一页</button></div>`;
+    const html=`<nav class="scores-tabs" aria-label="时间线视图">${[['push','RKS 时间线'],['all','成绩时间线']].map(([id,label])=>`<button class="secondary history-mode" data-mode="${id}" aria-pressed="${mode===id}">${label}</button>`).join('')}</nav><div class="history-toolbar"><p>${list.length} 个节点 · 本机存档变化</p><div class="history-toolbar-actions"><button id="edit-history" class="secondary">整理时间线</button><button id="recheck-history" class="secondary">重新核对全部历史</button></div></div><div class="list">${list.slice(page*20,(page+1)*20).map((e,index)=>`<details data-event-index="${index}" class="card history-event"><summary><strong>${esc(phigrosHistory.date(e.saveTimestamp||e.timestamp))}${e.origin==='upload'?' · 上传存档':''}</strong><p>${mode==='all'?`${scoreChanges(e).length} 项成绩变化`:`${number(e.newRks)} RKS · 净变化 ${signed(e.schemaVersion===2?(e.analysis.officialDelta??e.analysis.calculatedDelta):e.newRks-e.oldRks)}`}</p></summary>${e.note?`<p class="history-node-note">${esc(e.note)}</p>`:""}${e.members?`<p class="supporting">合并 ${e.members.length} 个节点 · ${esc(phigrosHistory.date(e.rangeStart))} 起</p>`:""}<div class="history-details"></div></details>`).join('')||'<div class="empty">此范围内没有对应变化。</div>'}</div><div class="pager"><button id="history-prev" class="secondary" ${page===0?'disabled':''}>上一页</button><span>${page+1} / ${pages}</span><button id="history-next" class="secondary" ${page+1===pages?'disabled':''}>下一页</button></div>`;
     return {html,page,events:list.slice(page*20,(page+1)*20)};
   }
   function catalogControls(store,code,other,compare,filter,currentCode,overview=false,actions='') {

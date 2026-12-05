@@ -3,6 +3,7 @@
   // tokens, filenames, payloads and raw exceptions remain outside this channel.
   const definitions = {
     sync: ['Phigros 云存档同步', '正在同步当前账号的云存档', '云存档已同步到本机'],
+    upload: ['上传 Phigros 云存档', '正在备份并上传所选云存档', '云存档已上传并回读核对'],
     catalog: ['Phigros 定数表更新', '正在更新定数表', '定数表已更新'],
     'profile-image': ['生成 Phigros 个人信息图', '正在准备图片预览', '图片预览已生成，尚未保存'],
     'b30-image': ['生成 Phigros B30 图片', '正在准备图片预览', '图片预览已生成，尚未保存'],

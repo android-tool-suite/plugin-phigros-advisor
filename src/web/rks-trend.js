@@ -1,6 +1,5 @@
 (() => {
   const dateLabel = time => new Date(time).toLocaleDateString('zh-CN', {month:'long', day:'numeric'});
-  const detailDate = time => phigrosStudio.formatDateTime(time);
   function geometryFor(points,width){
     const left=58,right=16,top=24,bottom=166;
     const values=points.map(point=>point.value),min=Math.min(...values),max=Math.max(...values),padding=Math.max((max-min)*.1,.005);
@@ -30,9 +29,10 @@
         const point = model.points[selected], x = geometry.x[selected], y = geometry.y[selected];
         const marker = plot.querySelector('.trend-selected'), guide = plot.querySelector('.trend-guide');
         marker.setAttribute('cx', x);marker.setAttribute('cy', y);guide.setAttribute('x1', x);guide.setAttribute('x2', x);
-        detail.querySelector('span').textContent = detailDate(point.time);
+        const label=phigrosStudio.date(point.event);
+        detail.querySelector('span').textContent = label;
         detail.querySelector('strong').textContent = `${point.value.toFixed(4)} RKS`;
-        plot.querySelector('button').setAttribute('aria-label', `${detailDate(point.time)}，RKS ${point.value.toFixed(4)}。左右方向键查看相邻历史节点。`);
+        plot.querySelector('button').setAttribute('aria-label', `${label}，RKS ${point.value.toFixed(4)}。左右方向键查看相邻历史节点。`);
       }
       function draw() {
         if (!root.isConnected) return;

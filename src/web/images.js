@@ -41,7 +41,7 @@
       text(`课题模式 ${Math.floor((profile.challengeModeRank || 0) / 100)} / ${(profile.challengeModeRank || 0) % 100}`, 48, 214, 30);
       const units = ['KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
       const money = (profile.money || []).map((value, index) => value > 0 ? `${value} ${units[index] || '?'}` : '').filter(Boolean).reverse().join(' · ') || '0 KiB';
-      text(`Data ${money}`, 48, 262, 26, '#9ed8bd');
+      text(`Data（最新云档）${money}`, 48, 262, 26, '#9ed8bd');
       text('难度统计', 48, 328, 30);
       ['EZ', 'HD', 'IN', 'AT'].forEach((level, index) => text(`${level}     Clear ${profile.cleared?.[index] || 0}     FC ${profile.fullCombo?.[index] || 0}     Phi ${profile.phi?.[index] || 0}`, 48, 378 + index * 42, 26));
       text('Top Records', 48, 574, 30);snapshot.sorted.slice(0, 8).forEach((record, index) => card(record, index, 604));

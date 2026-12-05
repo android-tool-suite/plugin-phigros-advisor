@@ -2,12 +2,21 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 globalThis.window=globalThis;
-for(const name of ['catalogs','rks','history','history-views','sync-guard'])(0,eval)(readFileSync(new URL(`../web/${name}.js`,import.meta.url),'utf8'));
+for(const name of ['catalogs','rks','history','history-model','history-views','history-editor','sync-guard'])(0,eval)(readFileSync(new URL(`../web/${name}.js`,import.meta.url),'utf8'));
 const H=phigrosHistory,V=phigrosHistoryViews,C=phigrosCatalogs,G=phigrosSyncGuard;
 const cat=(code,constants)=>({code,label:`v${code}`,revision:'a'.repeat(64),sourceRef:'b'.repeat(40),songs:constants.map((c,i)=>({id:`s${i}`,title:`Song ${i}`,constants:[0,0,c,0]}))});
 const record=(id='s0',accuracy=98)=>({id,title:id,level:'IN',score:980000,accuracy,fc:null});
 const save=(version,rs=[record()],day=1,officialRks=null)=>({profile:{gameVersion:version,saveUpdatedAt:`2026-09-${String(day).padStart(2,'0')}T00:00:00Z`,officialRks,objectId:'fixture'},records:rs});
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} != ${b}`);
+
+test('rechecking preserves an upload origin, timestamp and anchored rollback without labeling ordinary history',()=>{
+  const store=C.create([cat(154,[15])]),before=save(154,[record()],1),after=save(154,[record('s0',96)],2);
+  const first=H.event(null,before,store),upload={...H.event(before,after,store),origin:'upload',baseline:before},events=H.append([first],upload);
+  const rebuilt=H.recheck(events,store).events;
+  assert.equal(rebuilt.length,2);assert.equal(rebuilt[0].origin,'upload');assert.equal(rebuilt[0].timestamp,upload.timestamp);assert.equal(rebuilt[1].origin,undefined);
+  assert.deepEqual(H.append(rebuilt,rebuilt[0]),rebuilt);assert.deepEqual(H.recheck(rebuilt,store).events,rebuilt);
+  assert.match(V.timeline(rebuilt,{mode:'all'}).html,/上传存档/);assert.doesNotMatch(V.timeline([first],{mode:'all'}).html,/上传存档/);
+});
 
 test('missing versions select oldest matching candidate; explicit versions and new charts constrain inference',()=>{
   const store=C.create([cat(153,[15]),cat(154,[15]),cat(155,[15,16]),cat(157,[15,16,17])]);

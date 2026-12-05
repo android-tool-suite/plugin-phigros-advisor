@@ -78,12 +78,13 @@
   function meaningful(e) {return !e.previousSource || e.rawChanges.length>0 || e.source.gameVersion!==e.previousSource.gameVersion || e.source.officialRks!==e.previousSource.officialRks || e.source.challengeModeRank!==e.previousSource.challengeModeRank;}
   function append(events,e) {
     if(!meaningful(e))return events;
-    if(events.some(x=>x.schemaVersion===2&&JSON.stringify([x.source,x.rawChanges])===JSON.stringify([e.source,e.rawChanges])))return events;
+    if(events.some(x=>x.schemaVersion===2&&JSON.stringify([x.source,x.rawChanges,x.origin||null])===JSON.stringify([e.source,e.rawChanges,e.origin||null])))return events;
     return [e,...events];
   }
   function isPush(e) {
     if(e.schemaVersion!==2)return e.oldRks!=null&&Math.abs(e.newRks-e.oldRks)>epsilon;
     if(!e.previousSource)return false;
+    if(e.origin==='upload'&&e.rawChanges?.length)return true;
     return Math.abs(e.analysis.officialDelta||0)>epsilon||e.analysis.phases.some(p=>p.groups.some(g=>g.rows.some(r=>Math.abs(r.delta)>epsilon)));
   }
   function recheck(events,store) {
@@ -113,6 +114,7 @@
       updated.rawChanges=old.rawChanges.map(c=>({key:c.key,old:c.old?raw(c.old):null,next:c.next?raw(c.next):null}));
       updated.changes=projectChanges(updated.rawChanges);
       updated.timestamp=old.timestamp;updated.saveTimestamp=old.saveTimestamp;
+      if(old.origin==='upload')updated.origin='upload';
       if(old.baseline)updated.baseline={profile:source(old.baseline),records:old.baseline.records.map(raw)};
       updated.oldRks=updated.analysis.before?.officialRks??updated.analysis.before?.calculatedRks??null;
       updated.newRks=updated.analysis.after.officialRks??updated.analysis.after.calculatedRks;
@@ -149,5 +151,5 @@
   }
   const date=(value,timeZone)=>{const time=typeof value==='number'?value:Date.parse(value);return Number.isFinite(time)?new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',...(timeZone?{timeZone}:{})}).format(new Date(time)):'时间未知';};
   const statusText={verified:'已与存档核对',unverified:'缺少官方 RKS，未校验',mismatch:'与存档 RKS 不一致，请更新定数后重新核对','missing-catalog':'缺少对应版本定数表，计算已暂停','missing-charts':'部分成绩缺少定数，计算已暂停'};
-  globalThis.phigrosHistory={algorithm,tolerance,raw,source,cleanSave,inferVersions,evaluate,changes,phase,compare,event,append,isPush,recheck,convertLegacy,date,statusText};
+  globalThis.phigrosHistory={algorithm,tolerance,raw,source,cleanSave,inferVersions,evaluate,changes,phase,compare,event,meaningful,append,isPush,recheck,convertLegacy,date,statusText};
 })();

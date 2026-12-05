@@ -9,5 +9,31 @@
   function progress(bytes){const cursor=new Cursor(bytes);cursor.byte();cursor.string();cursor.varint();return{challengeModeRank:cursor.short(),money:Array.from({length:5},()=>cursor.varint())};}
   function summary(encoded){try{if(!encoded)return{};const bytes=Uint8Array.from(atob(encoded),value=>value.charCodeAt(0)),cursor=new Cursor(bytes);cursor.byte();const value={challengeModeRank:cursor.short(),rankingScore:cursor.float(),gameVersion:cursor.varint(),avatar:cursor.string(),cleared:[],fullCombo:[],phi:[]};for(let level=0;level<4;level++){value.cleared.push(cursor.short());value.fullCombo.push(cursor.short());value.phi.push(cursor.short());}return value;}catch(_){return{};}}
   async function parse(zipBytes,playerInfo,saveInfo,catalog){const files=await phigrosZip.read(zipBytes,{maxEntries:64,maxExpandedBytes:32*1024*1024});const summaryData=summary(saveInfo?.summary);const userData=files.has('user')?user(await decrypt(files.get('user'))):{};const progressData=files.has('gameProgress')?progress(await decrypt(files.get('gameProgress'))):{};if(!files.has('gameRecord'))throw new Error('存档中缺少 gameRecord');const chartRecords=records(await decrypt(files.get('gameRecord')),catalog);return{formatVersion:2,profile:{playerId:playerInfo?.nickname||userData.selfIntro||'Phigros Player',objectId:playerInfo?.objectId||'',avatar:userData.avatar||summaryData.avatar||'',background:userData.background||'',selfIntro:userData.selfIntro||'',challengeModeRank:progressData.challengeModeRank||summaryData.challengeModeRank||0,money:progressData.money||[0,0,0,0,0],officialRks:Number.isFinite(summaryData.rankingScore)?summaryData.rankingScore:null,saveUpdatedAt:saveInfo?.modifiedAt?.iso||saveInfo?.updatedAt||new Date().toISOString(),gameVersion:summaryData.gameVersion??null,cleared:summaryData.cleared||[0,0,0,0],fullCombo:summaryData.fullCombo||[0,0,0,0],phi:summaryData.phi||[0,0,0,0]},records:chartRecords,pushTargets:[]};}
-  window.phigrosSaveParser={parse,parseRecords:records,parseSummary:summary};
+  async function inspectUpload(zipBytes){
+    const files=await phigrosZip.read(zipBytes,{maxEntries:64,maxExpandedBytes:8*1024*1024});
+    // Known versions share the displayed progress prefix. Upload the original ZIP;
+    // never regenerate encrypted entries or discard version-specific chapter fields.
+    const versions={user:[1],settings:[1],gameRecord:[1],gameKey:[1,2,3],gameProgress:[1,2,3,4,5,6]},plain=new Map();
+    for(const [name,supported] of Object.entries(versions)){
+      const bytes=files.get(name);
+      if(!bytes)throw Error(`原始存档备份不完整，缺少 ${name}`);
+      if(!supported.includes(bytes[0]))throw Error(`暂不支持上传 ${name} v${bytes[0]}，原始备份不会被改写`);
+      try{plain.set(name,await decrypt(bytes));}catch(_){throw Error(`存档分片 ${name} 解密失败`);}
+    }
+    const cursor=new Cursor(plain.get('gameRecord')),count=cursor.varint(),seen=new Set();
+    for(let index=0;index<count;index++){
+      const id=cursor.string(),length=cursor.varint(),end=cursor.position+length;
+      if(!id||seen.has(id)||length<2)throw Error('存档成绩条目无效或重复');seen.add(id);
+      const present=cursor.byte(),fc=cursor.byte();
+      if(present&~31||fc&~31)throw Error('存档成绩包含不支持的难度');
+      for(let level=0;level<5;level++)if(present&(1<<level)){
+        const score=cursor.int(),accuracy=cursor.float();
+        if(score<0||score>1000000||!Number.isFinite(accuracy)||accuracy<0||accuracy>100)throw Error('存档成绩超出有效范围');
+      }
+      if(cursor.position!==end)throw Error('存档成绩条目长度不匹配');
+    }
+    if(cursor.remaining)throw Error('存档成绩包含无法识别的尾部数据');
+    return {user:user(plain.get('user')),progress:progress(plain.get('gameProgress')),versions:Object.fromEntries(Object.keys(versions).map(name=>[name,files.get(name)[0]]))};
+  }
+  window.phigrosSaveParser={parse,parseRecords:records,parseSummary:summary,inspectUpload};
 })();

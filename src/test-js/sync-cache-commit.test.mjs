@@ -24,12 +24,12 @@ function application(failWrite=false,pendingProfile='fixture',options={}){
   context.phigrosCatalogBundle={snapshots:[{code:104,label:'fixture',revision:'a'.repeat(64),sourceRef:'b'.repeat(40),songs:save().records.map(r=>({id:r.id,title:r.title,constants:[0,1,2,3].map(i=>i===r.levelIndex?r.constant:0)})).filter((r,i,a)=>a.findIndex(x=>x.id===r.id)===i)}]};
   for(const song of context.phigrosCatalogBundle.snapshots[0].songs)for(const r of save().records)if(r.id===song.id)song.constants[r.levelIndex]=r.constant;
 
-  for(const file of ['operations','back-navigation','loading-feedback','catalogs','rks','history','history-views','sync-guard','zip','presentation','studio','push-target-cache','initial-load'])vm.runInContext(readFileSync(new URL(`../web/${file}.js`,import.meta.url),'utf8'),context);
+  for(const file of ['login','cloud-saves','operations','back-navigation','loading-feedback','catalogs','rks','history','history-model','history-views','history-editor','local-saves','sync-guard','zip','presentation','studio','push-target-cache','initial-load'])vm.runInContext(readFileSync(new URL(`../web/${file}.js`,import.meta.url),'utf8'),context);
   context.phigrosPushTargets={prepare:(records,id)=>context.phigrosPushCache.create(records,id),get:async(records,id)=>({cache:await context.phigrosPushCache.create(records,id)})};
   context.phigrosSaveParser={parse:async()=>save(),parseSummary:()=>({gameVersion:104})};
   const source=readFileSync(new URL('../web/app.js',import.meta.url),'utf8');
   vm.runInContext(source.replace(/\}\)\(\);\s*$/,'globalThis.testCommit={state,pushLabel,commitCloudSave,load,syncNow,consumePendingSync,deleteToken,saveToken,manualSync,savePreviewImage,runAction,currentLoader:()=>localData};})();'),context);
-  context.testCommit.state.profiles.selectedProfile='fixture';
+  context.testCommit.state.profiles.selectedProfile='fixture';context.testCommit.state.profiles.profiles=[{id:'fixture',server:'CN',label:'Fixture'}];
   return{...context.testCommit,writes,calls,datasets,reports,notices,zip:context.phigrosZip,cache:context.phigrosPushCache};
 }
 const save=()=>{const value=JSON.parse(readFileSync(new URL('../test/resources/legacy/save-cn-main.json',import.meta.url),'utf8'));value.profile.objectId=player.objectId;value.profile.saveUpdatedAt=latest.modifiedAt.iso;value.records.forEach(r=>r.rksRule='p1-b19');return value;};
@@ -53,7 +53,8 @@ test('failed analysis commit preserves the old in-memory files and current save'
 test('opening a page never applies pending cloud data; the explicit sync action does',async()=>{
   const app=application();await app.load();
   assert.equal(app.writes.length,0);assert.equal(app.calls.length,0);
-  await app.syncNow();assert.deepEqual(app.writes.map(w=>w.id),['analysis-data','profiles']);
+  await app.syncNow();assert.deepEqual(app.writes.map(w=>w.id),['cloud-save-backups','analysis-data','profiles']);
+  const originals=await app.zip.read(app.datasets.get('cloud-save-backups'));assert.ok([...originals.keys()].some(name=>name.endsWith('.zip')),'manual download must retain the original archive');
   assert.ok(app.calls.includes('readBlob'));assert.ok(app.calls.includes('storage.kv.delete'));
   assert.ok(app.calls.findIndex(c=>c.includes('/gamesaves?'))<app.calls.indexOf('readBlob'),'cloud metadata must precede pending consumption');
 });
@@ -94,16 +95,16 @@ test('a failed archive deletion keeps the profile and credentials untouched',asy
   assert.equal(app.state.profiles,original);assert.equal(app.calls.includes('storage.secret.delete'),false);assert.equal(app.writes.length,0);
 });
 
-test('manual cloud sync reports completion only after both real Dataset commits',async()=>{
+test('manual cloud sync reports completion only after originals, analysis and profiles commit',async()=>{
   const app=application();await app.load();assert.equal(app.reports.length,0,'opening local data is not a global task');
   await app.manualSync();await new Promise(resolve=>setTimeout(resolve,0));
-  assert.deepEqual(app.reports.map(r=>r.status),['running','success']);assert.equal(app.reports[0].committedWrites,0);assert.equal(app.reports[1].committedWrites,2);
+  assert.deepEqual(app.reports.map(r=>r.status),['running','success']);assert.equal(app.reports[0].committedWrites,0);assert.equal(app.reports[1].committedWrites,3);
   assert.equal(app.state.pushStatus,'ready');
 });
 
 test('a failed real cloud commit reports failure rather than a successful sync',async()=>{
   const app=application(true);await app.load();await app.manualSync();await new Promise(resolve=>setTimeout(resolve,0));
-  assert.deepEqual(app.reports.map(r=>r.status),['running','failed']);assert.equal(app.writes.length,0);
+  assert.deepEqual(app.reports.map(r=>r.status),['running','failed']);assert.deepEqual(app.writes.map(w=>w.id),['cloud-save-backups']);assert.equal(app.state.save,null,'a failed analysis commit must not adopt the downloaded scores');
   assert.equal(app.reports[1].detail,'未完成，请返回插件查看详情');
 });
 
@@ -120,7 +121,7 @@ test('image save reports success or cancellation from the file picker result, an
 
 test('reporting failure leaves actual sync and push-cache results successful',async()=>{
   const app=application(false,'fixture',{reportError:true});await app.load();await app.manualSync();await new Promise(resolve=>setTimeout(resolve,0));
-  assert.equal(app.writes.length,2);assert.equal(app.state.pushStatus,'ready');assert.ok(app.state.save.records.length);
+  assert.deepEqual(app.writes.map(w=>w.id),['cloud-save-backups','analysis-data','profiles']);assert.equal(app.state.pushStatus,'ready');assert.ok(app.state.save.records.length);
 });
 
 test('a slow failed refresh retains the complete visible snapshot and can be retried',async()=>{
@@ -174,10 +175,10 @@ test('Phi remains explicit while catalog calculations are unavailable',()=>{
 });
 
 test('an incomplete old account is never retained after a committed selection changes',async()=>{
-  const options={},app=application(false,'fixture',options),incomplete=save();incomplete.profile.gameVersion=999;
+  const options={},app=application(false,'fixture',options),incomplete=save();incomplete.profile.gameVersion=1;
   const archive=app.zip.write(new Map([['saves/save-fixture.json',new TextEncoder().encode(JSON.stringify(incomplete))]]));
   app.datasets.set('analysis-data',archive);await app.load();
-  assert.ok(app.state.save);assert.equal(app.state.snapshot,null);assert.equal(app.state.timeline.length,0);assert.equal(app.state.loadedProfileId,'fixture');
+  assert.ok(app.state.save);assert.equal(app.state.snapshot,null);assert.equal(app.state.timeline.length,1);assert.equal(app.state.timeline[0].source.gameVersion,1);assert.equal(app.state.loadedProfileId,'fixture');
   const selected={...app.state.profiles,selectedProfile:'new-profile',profiles:[...app.state.profiles.profiles,{id:'new-profile',label:'New'}]};
   app.state.profiles=selected;app.datasets.set('profiles',new TextEncoder().encode(JSON.stringify(selected)));
   options.readDataset=async(id,datasets)=>{if(id==='analysis-data')throw Error('new account archive unavailable');return datasets.get(id)||null;};
@@ -187,7 +188,7 @@ test('an incomplete old account is never retained after a committed selection ch
 });
 
 test('a failed refresh of the same incomplete account preserves its existing save',async()=>{
-  const options={},app=application(false,'fixture',options),incomplete=save();incomplete.profile.gameVersion=999;
+  const options={},app=application(false,'fixture',options),incomplete=save();incomplete.profile.gameVersion=1;
   app.datasets.set('analysis-data',app.zip.write(new Map([['saves/save-fixture.json',new TextEncoder().encode(JSON.stringify(incomplete))]])));
   await app.load();const previous=app.state.save;assert.ok(previous);assert.equal(app.state.snapshot,null);
   options.readDataset=async(id,datasets)=>{if(id==='analysis-data')throw Error('temporary read failure');return datasets.get(id)||null;};

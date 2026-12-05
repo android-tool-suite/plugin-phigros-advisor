@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataFormatVersion": 2,
+  "dataFormatVersion": 5,
   "minReadableDataFormatVersion": 1,
-  "maxReadableDataFormatVersion": 2
+  "maxReadableDataFormatVersion": 5
 }

@@ -5,7 +5,7 @@
   "plugin": {
     "id": "phigros_advisor",
     "title": "Phigros Data Studio",
-    "description": "安全管理账号并查看云存档、RKS、B30、推分历史与成绩图片。",
+    "description": "管理账号、下载与上传云存档，查看 RKS、B30、推分历史与成绩图片。",
     "version": "@VERSION_NAME@",
     "versionCode": @VERSION_CODE@,
     "minHostVersionCode": @MIN_HOST_VERSION_CODE@,
@@ -52,9 +52,10 @@
             "*.tapfiles.cn",
             "*.amazonaws.com",
             "*.tapapis.cn",
-            "*.tapapis.com"
+            "*.tapapis.com",
+            "upload.qiniup.com"
           ],
-          "methods": ["GET", "POST"],
+          "methods": ["GET", "POST", "PUT"],
           "headers": ["authorization"],
           "maxResponseBytes": 8388608,
           "allowBackground": true
@@ -112,6 +113,22 @@
 ]
   },
   "datasets": [
+    {
+      "id": "cloud-save-backups",
+      "title": "原始云存档备份",
+      "category": "data",
+      "formatVersion": 1,
+      "sensitive": true,
+      "mediaType": "application/zip",
+      "validator": "zip",
+      "maxBytes": 33554432,
+      "restoreModes": ["merge", "replace"],
+      "dependsOn": ["profiles"],
+      "mergePolicy": {
+        "format": "zip",
+        "entries": [{ "pattern": "*.json", "rule": { "kind": "current" } }]
+      }
+    },
     {
       "id": "catalog-versions",
       "title": "版本定数缓存",
@@ -200,6 +217,14 @@
       "mergePolicy": {
         "format": "zip",
         "entries": [
+          { "pattern": "history/deletions-*.json", "rule": { "kind": "array", "keys": ["key"], "items": { "kind": "current" } } },
+          { "pattern": "history/facts-*.json", "rule": { "kind": "array", "keys": ["id"], "items": { "kind": "current" } } },
+          { "pattern": "history/revisions-*.json", "rule": { "kind": "array", "keys": ["id"], "items": { "kind": "current" } } },
+          { "pattern": "history/operations-*.json", "rule": { "kind": "array", "keys": ["id"], "items": { "kind": "current" } } },
+          { "pattern": "history/state-*.json", "rule": { "kind": "current" } },
+          { "pattern": "history/projection-*.json", "rule": { "kind": "current" } },
+          { "pattern": "history/timeline-*.json", "rule": { "kind": "current" } },
+          { "pattern": "history/legacy-*.json", "rule": { "kind": "current" } },
           {
             "pattern": "saves/save-*.json",
             "rule": {

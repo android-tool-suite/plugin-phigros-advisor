@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
 globalThis.window=globalThis;
-for(const name of ['catalogs','rks','history','history-views','zip'])(0,eval)(readFileSync(new URL(`../web/${name}.js`,import.meta.url),'utf8'));
+for(const name of ['catalogs','rks','history','history-model','history-views','history-editor','zip'])(0,eval)(readFileSync(new URL(`../web/${name}.js`,import.meta.url),'utf8'));
 const H=phigrosHistory,C=phigrosCatalogs;
 const catalog=(code,constants,revision='a')=>({code,label:String(code),revision:revision.repeat(64),sourceRef:'b'.repeat(40),songs:constants.map((constant,i)=>({id:`song${String(i).padStart(2,'0')}`,title:`Song ${i}`,constants:[0,0,constant,0]}))});
 const records=constants=>constants.map((c,i)=>({id:`song${String(i).padStart(2,'0')}`,title:`Song ${i}`,level:'IN',score:980000,accuracy:98,fc:false}));

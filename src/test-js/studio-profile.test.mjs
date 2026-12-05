@@ -33,7 +33,7 @@ test('overview keeps the complete profile and exact Data visible without alterin
   const profile={id:'fixture',label:'当前档案'},before=JSON.stringify(state);
   const html=studio.overview(state,profile,'2 GiB · 143 MiB · 269 KiB');
   assert.match(html,/class="player-identity"[^]*<h2>测试档案<\/h2>/);
-  assert.match(html,/class="profile-data-row data-balance"><span>Data 余额<\/span><strong>2 GiB · 143 MiB · 269 KiB<\/strong>/);
+  assert.match(html,/class="profile-data-row data-balance"><span>Data 余额 <small>最新云档<\/small><\/span><strong>2 GiB · 143 MiB · 269 KiB<\/strong>/);
   assert.equal((html.match(/2 GiB · 143 MiB · 269 KiB/g)||[]).length,1);
   assert.doesNotMatch(html,/<details|compact-data-value|intro-preview|Data 完整数值/);
   assert.match(html,/class="self-intro" aria-label="个人简介"/);

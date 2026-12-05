@@ -1,0 +1,48 @@
+#cloud-dialog,#local-saves-dialog{width:min(720px,calc(100% - var(--ats-space-lg) - var(--ats-space-lg)));flex-direction:column;overflow:hidden}
+#local-saves-dialog{display:flex;height:min(760px,calc(100% - var(--ats-space-lg) - var(--ats-space-lg)))}
+#local-saves-dialog:not([open]){display:none}
+#cloud-content,#local-saves-content{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:var(--ats-space-md)}
+#cloud-content>*,#local-saves-content>*{flex-shrink:0}
+#local-saves-content{flex:1}
+#local-saves-dialog>.section-header,#local-saves-error{flex:none}
+#local-saves-dialog>.section-header{flex-wrap:nowrap;align-items:flex-start}
+.local-save-identity{flex:1;min-width:0;overflow-wrap:anywhere}
+.local-save-identity p{margin-top:var(--ats-space-xs)}
+.save-actions{flex:none;display:grid;gap:var(--ats-space-sm);padding-top:var(--ats-space-md);border-top:1px solid var(--ats-outline-variant);margin-top:var(--ats-space-md)}
+.save-actions:empty{display:none}
+.save-actions .actions{margin:0;flex-wrap:wrap}
+.save-actions .actions>button{flex:1;min-width:0}
+.local-save-tools{display:flex;align-items:end;flex-wrap:wrap;gap:var(--ats-space-md)}
+.local-save-tools>label{flex:0 1 140px;min-width:0}
+.local-save-tools>.local-save-search{flex:1 1 180px}
+.local-save-tools input,.local-save-tools select,#local-save-name{width:100%;min-width:0}
+.local-save-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ats-space-xs)}
+.local-save-toolbar>p{flex:1;min-width:120px}
+.local-save-list{min-width:0;margin:0;padding:0;border:1px solid var(--ats-outline-variant);border-radius:var(--ats-card-radius);overflow:hidden}
+.local-save-list:empty{display:none}
+.local-save-row{display:flex;align-items:start;gap:var(--ats-space-md);padding:var(--ats-space-lg);margin:0;cursor:pointer;color:var(--ats-on-surface);background:var(--ats-surface)}
+.local-save-row+.local-save-row{border-top:1px solid var(--ats-outline-variant)}
+.local-save-row.is-selected{background:var(--ats-secondary-container);color:var(--ats-on-secondary-container)}
+.local-save-row>input{flex:none;width:20px;height:20px;margin:var(--ats-space-xs) 0 0;accent-color:var(--ats-primary)}
+.local-save-open{display:flex;align-items:center;justify-content:space-between;gap:var(--ats-space-md);flex:1;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;text-align:left}
+.local-save-open:focus-visible{outline:2px solid var(--ats-primary);outline-offset:var(--ats-space-xs)}
+.local-save-copy{display:grid;gap:var(--ats-space-xs);min-width:0;flex:1;overflow-wrap:anywhere}
+.local-save-copy strong{font-size:var(--ats-type-title-medium-size);line-height:var(--ats-type-title-medium-line)}
+.local-save-copy>span,.local-save-copy>small{font-size:var(--ats-type-body-small-size);line-height:var(--ats-type-body-small-line);color:var(--ats-on-surface-variant)}
+.local-save-row.is-selected .local-save-copy>span,.local-save-row.is-selected .local-save-copy>small{color:var(--ats-on-secondary-container)}
+.local-save-facts{display:grid;gap:var(--ats-space-md)}
+.local-save-facts h3,.local-compare-heading{overflow-wrap:anywhere}
+.local-save-facts dl,.local-compare-summary{display:grid;gap:var(--ats-space-sm);margin:0}
+.local-save-facts dl>div,.local-compare-summary>div{display:grid;grid-template-columns:minmax(72px,1fr) minmax(0,2fr);gap:var(--ats-space-md)}
+.local-save-facts dt,.local-compare-summary dt{color:var(--ats-on-surface-variant)}
+.local-save-facts dd,.local-compare-summary dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.local-save-facts details>dl{margin-top:var(--ats-space-md)}
+.local-compare-heading{display:grid;gap:var(--ats-space-xs)}
+.local-compare-heading>span{color:var(--ats-on-surface-variant)}
+.local-delete-list{padding-left:var(--ats-space-xl);overflow-wrap:anywhere}
+.local-delete-list li+li{margin-top:var(--ats-space-sm)}
+.local-score-diff .timeline-item{padding:var(--ats-space-md) 0}
+.cloud-preview-summary{display:grid;gap:var(--ats-space-sm);padding:var(--ats-space-lg);border:1px solid var(--ats-outline-variant);border-radius:var(--ats-card-radius)}
+.cloud-preview-summary strong{overflow-wrap:anywhere}
+.cloud-selected-name{overflow-wrap:anywhere}
+@media(max-width:420px){.local-save-tools>.local-save-search{flex-basis:100%}.local-save-tools>label{flex:1}.local-save-row{padding:var(--ats-space-md)}}

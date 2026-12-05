@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {deflateRawSync,constants} from 'node:zlib';
 import {test} from 'node:test';
 globalThis.window=globalThis;
-for(const path of ['../web/rks.js','../web/zip.js','../workers/phigros.js'])(0,eval)(readFileSync(new URL(path,import.meta.url),'utf8'));
+for(const path of ['../web/catalogs.js','../web/rks.js','../web/history.js','../web/zip.js','../web/history-model.js','../workers/phigros.js'])(0,eval)(readFileSync(new URL(path,import.meta.url),'utf8'));
 function zip(files,options){
   if(!options)return Buffer.from(phigrosZip.write(files));
   const local=[],central=[];let offset=0;
@@ -27,6 +27,12 @@ function fixture(options){
   }};return{save,timeline,files,values,reads,closed,ats};
 }
 const run=ats=>atsWorkerMain({kind:'capability',method:'phigros.summary.get'},ats);
+test('widgets use the newest displayed observation and become empty when every observation is hidden',async()=>{const f=fixture(),M=phigrosHistoryModel,profile={id:'selected',server:'CN'},store=phigrosCatalogs.create(),a=structuredClone(f.save),b=structuredClone(f.save);a.profile.saveUpdatedAt=new Date(Date.now()-172800000).toISOString();a.profile.officialRks=14;b.profile.saveUpdatedAt=new Date(Date.now()-86400000).toISOString();b.profile.officialRks=15;b.records[1].score+=100;let model=M.readModel(new Map(),profile,store,null);model=M.addFact(model,phigrosHistory.event(null,a,store)).model;model=M.addFact(model,phigrosHistory.event(a,b,store)).model;f.files.set('saves/save-selected.json',encode(b));model=M.applyHistoryPlan(model,M.planHistoryEdit(model,{kind:'hide',ids:[model.facts[1].id]},store),store);M.writeModel(f.files,model,M.materializeTimeline(model,store),b,store);f.values['analysis-data']=zip(f.files);assert.equal((await run(f.ats)).value,'14.0000');model=M.applyHistoryPlan(model,M.planHistoryEdit(model,{kind:'hide',ids:[model.facts[0].id]},store),store);M.writeModel(f.files,model,[],b,store);f.values['analysis-data']=zip(f.files);const empty=await run(f.ats);assert.equal(empty.value,'—');assert.equal(empty.state,'empty');assert.deepEqual(empty.points,[]);});
+test('widgets derive visible grades from observations even when a compiled projection is stale',async()=>{
+  const f=fixture(),M=phigrosHistoryModel,profile={id:'selected',server:'CN'},store=phigrosCatalogs.create(),first=structuredClone(f.save);first.profile.saveUpdatedAt=new Date(Date.now()-86400000).toISOString();
+  let model=M.readModel(new Map(),profile,store,null);model=M.addFact(model,phigrosHistory.event(null,first,store)).model;M.writeModel(f.files,model,M.materializeTimeline(model,store),f.save);f.values['analysis-data']=zip(f.files);assert.equal((await run(f.ats)).points.length,1);
+  const p=M.paths(profile.id);f.files.set(p.projection,encode({...JSON.parse(new TextDecoder().decode(f.files.get(p.projection))),activeRevisionId:'wrong'}));f.values['analysis-data']=zip(f.files);const result=await run(f.ats);assert.equal(result.value,f.save.profile.officialRks.toFixed(4));assert.equal(result.points.length,1);assert.match(result.detail,/待核对/);
+});
 test('configured widgets bind profiles independently and expose real bounded history',async()=>{
   const f=fixture();
   const call=configuration=>atsWorkerMain({kind:'capability',method:'phigros.summary.get',payload:{instanceId:'one',widgetId:'rks',configuration}},f.ats);
