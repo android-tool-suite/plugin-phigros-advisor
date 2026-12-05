@@ -91,13 +91,14 @@ test('commit rejects stale or regressed snapshots and duplicate content does not
   assert.equal(app.state.timeline.length,count);assert.equal(app.state.actualSave.profile.saveUpdatedAt,same.profile.saveUpdatedAt);assert.equal(app.state.save.profile.cloudInfoUpdatedAt,same.profile.saveUpdatedAt);assert.equal(app.state.save.profile.saveUpdatedAt,save().profile.saveUpdatedAt);
 });
 
-test('missing catalog does not discard cloud scores or official RKS',async()=>{
+test('a missing version uses the nearest older catalog and preserves cloud scores, version and official RKS',async()=>{
   const app=application(),next=save();next.profile.gameVersion=999;
   await app.commitCloudSave(next,'fixture');
-  assert.equal(app.state.save.analysis.status,'missing-catalog');assert.equal(app.state.snapshot,null);
+  assert.equal(app.state.save.analysis.catalogFallback,true);assert.equal(app.state.save.analysis.catalogCode,104);assert.ok(app.state.snapshot);
+  assert.equal(app.state.save.profile.gameVersion,999);assert.equal(app.state.snapshot.rule.id,'p3-b27');
   assert.equal(app.state.save.profile.officialRks,next.profile.officialRks);
   assert.deepEqual(app.state.save.records.map(r=>[r.score,r.accuracy]),next.records.map(r=>[r.score,r.accuracy]));
-  assert.equal(app.state.pushStatus,'unavailable');assert.equal(app.writes.length,2);
+  assert.notEqual(app.state.pushStatus,'unavailable');assert.equal(app.writes.length,2);
 });
 
 test('Dataset commits wait for derived-cache storage handles to drain',async()=>{

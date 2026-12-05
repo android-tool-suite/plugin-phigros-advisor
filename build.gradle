@@ -47,6 +47,7 @@ def prepareRuntimePackage = tasks.register("prepareRuntimePackage") {
     inputs.file("node_modules/qrcode-generator/dist/qrcode.js")
     inputs.file("third_party/qrcode-generator.LICENSE")
     inputs.file("third_party/phi-plugin-resources.LICENSE")
+    inputs.file("third_party/Phigros_Resource.LICENSE")
     outputs.dir(runtimePackageStaging)
     doLast {
         def root = runtimePackageStaging.get().asFile
@@ -64,6 +65,7 @@ def prepareRuntimePackage = tasks.register("prepareRuntimePackage") {
             from("node_modules/qrcode-generator/dist/qrcode.js")
             from("third_party/qrcode-generator.LICENSE")
             from("third_party/phi-plugin-resources.LICENSE")
+            from("third_party/Phigros_Resource.LICENSE")
             into(new File(root, "web/vendor"))
         }
         def payloads = fileTree(root).matching { exclude "META-INF/**" }.files

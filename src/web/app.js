@@ -101,7 +101,7 @@
   }
   function selectCatalog(target=state){
     const codes=[...target.catalogStore.versions.keys()].sort((a,b)=>b-a);
-    if(!target.catalogStore.versions.has(target.catalogCode))target.catalogCode=target.catalogStore.versions.has(target.save?.profile.gameVersion)?target.save.profile.gameVersion:codes[0];
+    if(!target.catalogStore.versions.has(target.catalogCode))target.catalogCode=phigrosCatalogs.resolve(target.catalogStore,target.save?.profile.gameVersion).catalog?.code??codes[0];
     if(!target.catalogStore.versions.has(target.catalogBefore))target.catalogBefore=phigrosCatalogs.previousDistinct(target.catalogStore,target.catalogCode)??target.catalogCode;
     target.catalog=target.catalogStore.versions.get(target.catalogCode)?.songs||[];
   }
@@ -158,7 +158,7 @@
     if(model.profile.id===state.profiles.selectedProfile){adoptSave(latest,model);state.timeline=timeline;state.historyWarning=historyNotice(model);if(state.snapshot)startPushTargets();}render();
   }
   const historyEditor=phigrosHistoryEditor.create({document,context:async()=>{await localData.ensure('analysis-data');return freshHistoryContext(state.profiles.selectedProfile);},commit:saveHistoryModel,perform:action=>runAction(action),busy:()=>state.loading,notify:message});
-  const localSaves=phigrosLocalSaves.createManager({document,store:cloudBackups,getProfile:id=>state.profiles.profiles.find(p=>p.id===id),version:code=>state.catalogStore.versions.get(code)?.label||String(code||'未知'),catalog:code=>state.catalogStore.versions.get(code)?.songs||[],perform:action=>runAction(action),notify:message,isBusy:()=>state.loading,syncBusy:()=>setLoading(state.loading),onUpload:async(profileId,id)=>{await openCloudSaves(profileId,id);await previewCloudBackup(id);}});
+  const localSaves=phigrosLocalSaves.createManager({document,store:cloudBackups,getProfile:id=>state.profiles.profiles.find(p=>p.id===id),version:code=>state.catalogStore.versions.get(code)?.label||String(code||'未知'),catalog:code=>phigrosCatalogs.resolve(state.catalogStore,code).catalog?.songs||[],perform:action=>runAction(action),notify:message,isBusy:()=>state.loading,syncBusy:()=>setLoading(state.loading),onUpload:async(profileId,id)=>{await openCloudSaves(profileId,id);await previewCloudBackup(id);}});
   async function commitCloudSave(next,profileId){
     const uploadOperation=uploadOperations.get(next);
     const scope=safeScope(profileId),files=new Map(state.analysisFiles),previousBytes=files.get(`saves/save-${scope}.json`),timelineBytes=files.get(`timeline-${scope}.json`),previous=previousBytes?JSON.parse(text(previousBytes)):null,oldTimeline=timelineBytes?JSON.parse(text(timelineBytes)):[];
@@ -195,10 +195,10 @@
   async function parseCloud(bytes,player,saveInfo,profileId=state.profiles.selectedProfile){
     const code=phigrosSaveParser.parseSummary(saveInfo?.summary).gameVersion;
     if(code&&!state.catalogStore.versions.has(code)){
-      try{const snapshots=await phigrosCatalogs.update(ats.request,[...state.catalogStore.versions.values()]);await writeDataset('catalog-versions',encode({formatVersion:1,snapshots}));state.catalogStore=phigrosCatalogs.create(snapshots);}
+      try{const snapshots=await phigrosCatalogs.update(ats.request,[...state.catalogStore.versions.values()]);await writeDataset('catalog-versions',encode({formatVersion:1,snapshots}));state.catalogStore=phigrosCatalogs.create(snapshots);state.catalogWarning=snapshots.warnings?.join('；')||'';}
       catch(error){message(error.message+'；本次仍会保存成绩','danger');}
     }
-    const next=await phigrosSaveParser.parse(bytes,player,saveInfo,state.catalogStore.versions.get(code)?.songs||[]);
+    const next=await phigrosSaveParser.parse(bytes,player,saveInfo,phigrosCatalogs.resolve(state.catalogStore,code).catalog?.songs||[]);
     const profile=state.profiles.profiles.find(item=>item.id===profileId);if(!profile)throw Error('目标档案已不存在');
     const originals=cloudBackups(),receipt=await originals.confirmation(bytes,player,saveInfo,profile);
     const verifiedStamp=phigrosHistoryModel.hash([saveInfo.objectId,saveInfo.updatedAt,saveInfo.modifiedAt?.iso||null]);
@@ -208,10 +208,10 @@
       confirmedUploads.add(next);
       if(receipt.beforeUploadId&&operation?.status!=='complete'){
         const before=await originals.get(receipt.beforeUploadId,profile,player.objectId),code=phigrosSaveParser.parseSummary(before.meta.saveInfo.summary).gameVersion;
-        uploadBaselines.set(next,await phigrosSaveParser.parse(before.bytes,player,before.meta.saveInfo,state.catalogStore.versions.get(code)?.songs||[]));
+        uploadBaselines.set(next,await phigrosSaveParser.parse(before.bytes,player,before.meta.saveInfo,phigrosCatalogs.resolve(state.catalogStore,code).catalog?.songs||[]));
       }
     }
-    if(operation?.beforeUploadId&&operation.status!=='complete'&&!uploadBaselines.has(next)){const before=await originals.get(operation.beforeUploadId,profile,player.objectId),version=phigrosSaveParser.parseSummary(before.meta.saveInfo.summary).gameVersion;uploadBaselines.set(next,await phigrosSaveParser.parse(before.bytes,player,before.meta.saveInfo,state.catalogStore.versions.get(version)?.songs||[]));}
+    if(operation?.beforeUploadId&&operation.status!=='complete'&&!uploadBaselines.has(next)){const before=await originals.get(operation.beforeUploadId,profile,player.objectId),version=phigrosSaveParser.parseSummary(before.meta.saveInfo.summary).gameVersion;uploadBaselines.set(next,await phigrosSaveParser.parse(before.bytes,player,before.meta.saveInfo,phigrosCatalogs.resolve(state.catalogStore,version).catalog?.songs||[]));}
     await originals.keep(bytes,player,saveInfo,profile);return next;
   }
 
@@ -273,9 +273,9 @@
     const item=await cloudBackups().get(id,upload.profile,upload.expected.player.objectId);
     phigrosCloudSaves.bounded(item.bytes);await phigrosSaveParser.inspectUpload(item.bytes);
     const summary=phigrosSaveParser.parseSummary(item.meta.saveInfo.summary);if(!Number.isFinite(summary.rankingScore)||!summary.gameVersion)throw Error('原始存档备份缺少有效摘要');
-    const preview=await phigrosSaveParser.parse(item.bytes,upload.expected.player,item.meta.saveInfo,state.catalogStore.versions.get(summary.gameVersion)?.songs||[]);
+    const preview=await phigrosSaveParser.parse(item.bytes,upload.expected.player,item.meta.saveInfo,phigrosCatalogs.resolve(state.catalogStore,summary.gameVersion).catalog?.songs||[]);
     const original=await upload.client.download(upload.expected.save),beforeCode=phigrosSaveParser.parseSummary(upload.expected.save.summary).gameVersion;
-    const cloudBefore=await phigrosSaveParser.parse(original,upload.expected.player,upload.expected.save,state.catalogStore.versions.get(beforeCode)?.songs||[]);
+    const cloudBefore=await phigrosSaveParser.parse(original,upload.expected.player,upload.expected.save,phigrosCatalogs.resolve(state.catalogStore,beforeCode).catalog?.songs||[]);
     if(cloudUpload!==upload)return;upload.preview=preview;upload.cloudBefore=cloudBefore;upload.selectedId=id;upload.bytes=item.bytes;upload.summary=item.meta.saveInfo.summary;upload.historyMode=null;upload.historyPlan=null;renderCloudSaves();
   }
   async function resumeCloudUpload(){
@@ -284,7 +284,7 @@
     if(operation.candidateFileId&&latest.save.gameFile.objectId===operation.candidateFileId&&latest.save.objectId===operation.expected.objectId&&latest.save.summary===operation.summary){
       const bytes=await upload.client.download(latest.save);if(phigrosCloudSaves.digest(bytes)!==operation.digest)throw Error('上传结果校验不一致，请保留原件并检查');
       const item=await cloudBackups().get(operation.sourceBackupId,upload.profile,operation.playerId);upload.selectedId=operation.sourceBackupId;upload.bytes=item.bytes;upload.summary=operation.summary;upload.verified={...latest,bytes};upload.operation=operation;upload.historyMode=operation.plan.mode;upload.historyPlan=operation.plan;
-      const code=phigrosSaveParser.parseSummary(latest.save.summary).gameVersion;upload.preview=await phigrosSaveParser.parse(bytes,latest.player,latest.save,state.catalogStore.versions.get(code)?.songs||[]);upload.pendingOperation=null;
+      const code=phigrosSaveParser.parseSummary(latest.save.summary).gameVersion;upload.preview=await phigrosSaveParser.parse(bytes,latest.player,latest.save,phigrosCatalogs.resolve(state.catalogStore,code).catalog?.songs||[]);upload.pendingOperation=null;
       if(operation.plan.expected!==phigrosHistoryModel.token(historyContext(upload.profile.id).model)){upload.historyPlan=null;operation.needsReplan=true;}
       renderCloudSaves();return;
     }
@@ -364,7 +364,7 @@
     }
     if(page==='总览'){
       const data=state.save?.profile||{};
-      ui.content.innerHTML=phigrosStudio.overview(state,profile,formatMoney(data.money||[]))+phigrosHistoryViews.notice(state.save)+(state.recheckReport?`<p role="status">${escapeHtml(state.recheckReport)}</p>`:'');
+      ui.content.innerHTML=phigrosHistoryViews.notice(state.save)+phigrosStudio.overview(state,profile,formatMoney(data.money||[]))+(state.recheckReport?`<p role="status">${escapeHtml(state.recheckReport)}</p>`:'');
     }else if(page==='账号管理'){
       ui.content.innerHTML=accountsContent();
     }else if(page==='定数表'||page==='全部成绩'){
@@ -378,6 +378,7 @@
     }
 
     if(state.historyWarning&&page!=='账号管理')ui.content.insertAdjacentHTML('afterbegin',`<p role="status">${escapeHtml(state.historyWarning)}</p>`);
+    if(['全部成绩','B30'].includes(page))ui.content.insertAdjacentHTML('afterbegin',phigrosHistoryViews.catalogNote(state.save?.analysis));
     if(state.catalogWarning)ui.content.insertAdjacentHTML('afterbegin',`<p role="alert">${escapeHtml(state.catalogWarning)}</p>`);
     bind();bindExtras();applyFilters();if(page==='总览'&&state.save)trendViews.set(ui.content,phigrosTrend.mount(byId('rks-trend'),{events:state.timeline,days:state.trendDays,onRangeChange:value=>{state.trendDays=value;},onEvent:openHistoryEvent}));setLoading(state.loading);
   }
@@ -408,7 +409,7 @@
   async function updateCatalog(){await runAction(async()=>{
     await localData.ensure('analysis-data');const snapshots=await phigrosCatalogs.update(ats.request,[...state.catalogStore.versions.values()]),store=phigrosCatalogs.create(snapshots);
     for(const [key,value] of state.catalogStore.snapshots)if(!store.snapshots.has(key))store.snapshots.set(key,value);
-    await writeDataset('catalog-versions',encode({formatVersion:1,snapshots}));state.catalogWarning='';await recheckHistory(store);selectCatalog();state.listPage=0;render();
+    await writeDataset('catalog-versions',encode({formatVersion:1,snapshots}));state.catalogWarning=snapshots.warnings?.join('；')||'';await recheckHistory(store);selectCatalog();state.listPage=0;render();
   },'catalog');}
 
   function bindExtras(){

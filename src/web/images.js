@@ -14,7 +14,7 @@
     }
     text(profile.playerId || label || 'Phigros Player', 48, 88, 48);
     text(`${phigrosHistoryViews.number(profile.officialRks)} 存档 RKS · ${kind === 'b30' ? snapshot.rule.phiLabel+' + '+snapshot.rule.bestLabel : '个人信息'}`, 48, 142, 30, '#9ed8bd');
-    if(['missing-catalog','missing-charts','mismatch'].includes(save.analysis?.status))text(phigrosHistory.statusText[save.analysis.status],48,177,20,'#9ed8bd');
+    if(save.analysis?.catalogFallback||['missing-catalog','missing-charts','mismatch'].includes(save.analysis?.status))text([phigrosHistory.catalogNote(save.analysis),...(['missing-catalog','missing-charts','mismatch'].includes(save.analysis?.status)?[phigrosHistory.statusText[save.analysis.status]]:[])].filter(Boolean).join(' · '),48,177,20,'#9ed8bd');
     let artworkIndex = 0;
     function card(record, index, y) {
       const x = 48 + (index % 2) * 500, top = y + Math.floor(index / 2) * 178;

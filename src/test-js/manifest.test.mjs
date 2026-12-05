@@ -29,6 +29,8 @@ assert.equal(manifest.requires.capabilities.some(item=>item.id==='file.import'),
 assert.equal(manifest.datasets.find(item=>item.id==='catalog-versions').category,'cache');
 assert.equal(manifest.datasets.find(item=>item.id==='catalog-versions').validator,'json');
 assert.ok(manifest.requires.capabilities.find(item=>item.id==='network.request').scopes.hosts.includes('api.github.com'));
+assert.ok(manifest.requires.capabilities.find(item=>item.id==='network.request').scopes.hosts.includes('www.taptap.cn'));
+assert.ok(manifest.requires.capabilities.find(item=>item.id==='network.request').scopes.headers.includes('user-agent'));
 assert.equal(contract.pages.length,6);
 assert.deepEqual(new Set(contract.imageOutputs.map(item=>item.kind)),new Set(['b30','profile']));
 const profiles=JSON.parse(readFileSync(new URL('test/resources/legacy/profiles.json',root),'utf8'));

@@ -49,6 +49,7 @@
             "raw.githubusercontent.com",
             "api.github.com",
             "github.com",
+            "www.taptap.cn",
             "*.tapfiles.cn",
             "*.amazonaws.com",
             "*.tapapis.cn",
@@ -56,7 +57,7 @@
             "upload.qiniup.com"
           ],
           "methods": ["GET", "POST", "PUT"],
-          "headers": ["authorization"],
+          "headers": ["authorization", "user-agent"],
           "maxResponseBytes": 8388608,
           "allowBackground": true
         }

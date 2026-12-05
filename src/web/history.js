@@ -1,5 +1,5 @@
 (() => {
-  const epsilon=1e-8,tolerance=0.0001,algorithm='version-rks-1';
+  const epsilon=1e-8,tolerance=0.0001,algorithm='version-rks-2';
   const identity=r=>phigrosRks.identity(r),finite=v=>typeof v==='number'&&Number.isFinite(v);
   const raw=r=>({id:r.id,title:r.title||r.id,level:r.level,score:r.score,accuracy:r.accuracy,fc:r.fc??null});
   const source=save=>({gameVersion:save.profile?.gameVersion??null,officialRks:finite(save.profile?.officialRks)?save.profile.officialRks:null,saveUpdatedAt:save.profile?.saveUpdatedAt||null,challengeModeRank:save.profile?.challengeModeRank??null});
@@ -23,11 +23,11 @@
     });
   }
   function evaluate(save,store) {
-    const catalog=store.versions.get(Number(save.profile?.gameVersion)),records=phigrosCatalogs.enrich(save.records||[],catalog),missing=records.filter(r=>r.score>0&&r.constant==null).map(identity);
-    const snapshot=catalog&&!missing.length?phigrosRks.calculate(records,catalog.code<122?'p1-b19':'p3-b27'):null;
+    const version=Number(save.profile?.gameVersion),{catalog,exact}=phigrosCatalogs.resolve(store,version),records=phigrosCatalogs.enrich(save.records||[],catalog,version),missing=records.filter(r=>r.score>0&&r.constant==null).map(identity);
+    const snapshot=catalog&&!missing.length?phigrosRks.calculate(records,version<122?'p1-b19':'p3-b27'):null;
     const official=finite(save.profile?.officialRks)?save.profile.officialRks:null,delta=snapshot&&official!==null?snapshot.overall-official:null;
-    const status=!catalog?'missing-catalog':missing.length?'missing-charts':official===null?'unverified':Math.abs(delta)>tolerance?'mismatch':'verified';
-    return {records,snapshot,catalog,analysis:{algorithm,catalogKey:catalog?phigrosCatalogs.key(catalog):null,versionLabel:catalog?.label||null,status,missing,officialRks:official,calculatedRks:snapshot?.overall??null,delta}};
+    const status=!catalog?'missing-catalog':missing.length?'missing-charts':official!==null&&Math.abs(delta)>tolerance?'mismatch':!exact?'estimated':official===null?'unverified':'verified';
+    return {records,snapshot,catalog,analysis:{algorithm,catalogKey:catalog?phigrosCatalogs.key(catalog):null,versionLabel:catalog?.label||null,catalogCode:catalog?.code??null,catalogSource:catalog?phigrosCatalogs.sourceName(catalog):null,catalogFallback:!!catalog&&!exact,status,missing,officialRks:official,calculatedRks:snapshot?.overall??null,delta}};
   }
   function changes(before,after) {
     const a=new Map((before||[]).map(r=>[identity(r),raw(r)])),b=new Map((after||[]).map(r=>[identity(r),raw(r)]));
@@ -150,6 +150,7 @@
     return inferred.map((save,i)=>{const e=event(previous,save,store);e.timestamp=ordered[i].timestamp;e.saveTimestamp=ordered[i].saveTimestamp;previous=save;return e;}).reverse();
   }
   const date=(value,timeZone)=>{const time=typeof value==='number'?value:Date.parse(value);return Number.isFinite(time)?new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',...(timeZone?{timeZone}:{})}).format(new Date(time)):'时间未知';};
-  const statusText={verified:'已与存档核对',unverified:'缺少官方 RKS，未校验',mismatch:'与存档 RKS 不一致，请更新定数后重新核对','missing-catalog':'缺少对应版本定数表，计算已暂停','missing-charts':'部分成绩缺少定数，计算已暂停'};
-  globalThis.phigrosHistory={algorithm,tolerance,raw,source,cleanSave,inferVersions,evaluate,changes,phase,compare,event,meaningful,append,isPush,recheck,convertLegacy,date,statusText};
+  const catalogNote=analysis=>analysis?.catalogFallback?`缺少对应版本定数，暂用 ${analysis.versionLabel}（${analysis.catalogCode}）定数估算`:'';
+  const statusText={verified:'已与存档核对',estimated:'使用较早版本定数估算',unverified:'缺少官方 RKS，未校验',mismatch:'与存档 RKS 不一致，请更新定数后重新核对','missing-catalog':'没有可用的对应或更早版本定数表，计算已暂停','missing-charts':'部分成绩缺少定数，计算已暂停'};
+  globalThis.phigrosHistory={algorithm,tolerance,raw,source,cleanSave,inferVersions,evaluate,changes,phase,compare,event,meaningful,append,isPush,recheck,convertLegacy,date,statusText,catalogNote};
 })();

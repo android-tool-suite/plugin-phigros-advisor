@@ -5,9 +5,10 @@
   const contribution=v=>`${v>=0?'+':''}${v.toFixed(8)}`;
   const title=r=>`${esc(r.title||r.id)} · ${esc(r.level)}`;
   const problem=status=>['missing-catalog','missing-charts','mismatch'].includes(status);
+  const catalogNote=analysis=>analysis?.catalogFallback?`<p class="local-note" role="status">${esc(phigrosHistory.catalogNote(analysis))}</p>`:'';
   function notice(save) {
-    const a=save?.analysis;if(!a||!problem(a.status))return '';
-    return `<section class="card verification" role="alert"><strong>${esc(phigrosHistory.statusText[a.status])}</strong>${a.status==='mismatch'?`<p>存档 RKS ${number(a.officialRks,8)} · 本地 ${number(a.calculatedRks,8)} · 差值 ${contribution(a.delta)}</p>`:''}${a.missing.length?`<p>${a.missing.length} 张谱面缺少定数</p>`:''}<div class="actions"><button id="update-catalog" class="secondary">更新定数并核对</button><button id="edit-history" class="secondary">整理时间线</button><button id="recheck-history" class="secondary">重新核对全部历史</button></div></section>`;
+    const a=save?.analysis;if(!a)return '';if(!problem(a.status))return catalogNote(a);
+    return `<section class="card verification" role="alert"><strong>${esc(phigrosHistory.statusText[a.status])}</strong>${catalogNote(a)}${a.status==='mismatch'?`<p>存档 RKS ${number(a.officialRks,8)} · 本地 ${number(a.calculatedRks,8)} · 差值 ${contribution(a.delta)}</p>`:''}${a.missing.length?`<p>${a.missing.length} 张谱面缺少定数</p>`:''}<div class="actions"><button id="update-catalog" class="secondary">更新定数并核对</button><button id="edit-history" class="secondary">整理时间线</button><button id="recheck-history" class="secondary">重新核对全部历史</button></div></section>`;
   }
   function changedFields(old,next,includeRks=false) {
     const fields=[...(!includeRks?[['score','分数',0]]:[]),['accuracy','ACC',4],...(includeRks?[['constant','定数',1],['rks','单曲 RKS',8]]:[])];
@@ -43,6 +44,7 @@
     }).join('');
     if(e.schemaVersion!==2)return '<p role="status">旧版历史未保存完整计分依据，可查看当时的成绩变化；重新核对后可查看贡献详情。</p>'+ (detail(e,'all')||'<p>此节点没有保存谱面成绩变化。</p>');
     const a=e.analysis;let html=annotation;
+    for(const [name,value] of [['前一节点',a.before],['当前节点',a.after]])if(value?.catalogFallback)html+=`<p role="status">${name} · ${esc(phigrosHistory.catalogNote(value))}</p>`;
     if(a.status==='pending'||a.status==='mismatch')html+='<p role="alert">定数缺失或 RKS 校验不一致，请重新核对。</p>';
     for(const p of a.phases){
       if(!p.groups.some(g=>g.rows.length))continue;
@@ -71,10 +73,13 @@
     const nav=`<nav class="scores-tabs" aria-label="定数视图">${[['table','定数表'],['diff','手动对比'],['overview','版本变更']].map(([id,label])=>`<button class="secondary catalog-view" data-view="${id}" aria-pressed="${overview?id==='overview':compare?id==='diff':id==='table'}">${label}</button>`).join('')}</nav>`;
     const changeFilter=compare&&!overview?`<select id="catalog-change" aria-label="变化类型">${[['changed','仅有变化'],['up','上调'],['down','下调'],['added','新增'],['removed','移除'],['all','全部']].map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select>`:'';
     const fields=overview?'<div class="catalog-overview-filters"><select id="catalog-order" aria-label="版本排序"><option value="newest">新到旧</option><option value="adjusted">调整数量</option></select><label class="check"><input id="catalog-adjusted-only" type="checkbox">仅定数调整</label></div>':`<div class="catalog-version-fields${compare?' comparison':''}">${compare?`<label>基准版本${other===currentCode?' · 存档':''}<select id="catalog-before" aria-label="基准版本${other===currentCode?'（当前存档）':''}">${options(other)}</select></label><button id="catalog-swap" class="secondary" aria-label="交换基准版本与目标版本" title="交换比较方向">⇄</button>`:''}<label>${compare?'目标版本'+(code===currentCode?' · 存档':''):'查看版本'}<select id="catalog-version" aria-label="${compare?'目标版本':'查看版本'}${code===currentCode?'（当前存档）':''}">${options(code)}</select></label>${!compare?actions:''}</div>`;
-    return `<section class="catalog-toolbar">${nav}${fields}${changeFilter}</section>`;
+    const current=phigrosCatalogs.resolve(store,currentCode),catalog=store.versions.get(code);
+    const fallback=current.catalog&&!current.exact?`<p class="local-note" role="status">当前存档编号 ${esc(currentCode)} 缺少定数，成绩暂用 ${esc(current.catalog.label)}（${current.catalog.code}）定数估算</p>`:'';
+    const source=catalog&&!overview?`<p class="local-note">定数来源 · ${esc(phigrosCatalogs.sourceName(catalog))}</p>`:'';
+    return `<section class="catalog-toolbar">${nav}${fields}${changeFilter}${fallback}${source}</section>`;
   }
   function catalogOverview(store,order='newest',adjustedOnly=false) {
     return phigrosCatalogs.overview(store).filter(r=>!adjustedOnly||r.up+r.down).sort((a,b)=>order==='adjusted'?(b.up+b.down)-(a.up+a.down)||b.code-a.code:b.code-a.code).map(r=>`<button class="secondary catalog-version-row" data-code="${r.code}"><strong>${esc(r.label)} ← ${esc(r.beforeLabel)}</strong><span>上调 ${r.up} · 下调 ${r.down} · 新增 ${r.songs} 曲／${r.added} 谱面 · 移除 ${r.removed} 谱面</span></button>`).join('')||'<p>没有符合条件的版本。</p>';
   }
-  globalThis.phigrosHistoryViews={esc,number,signed,notice,changedFields,chartMetrics,scoreChanges,pairRows,detail,timeline,catalogControls,catalogOverview};
+  globalThis.phigrosHistoryViews={esc,number,signed,notice,catalogNote,changedFields,chartMetrics,scoreChanges,pairRows,detail,timeline,catalogControls,catalogOverview};
 })();

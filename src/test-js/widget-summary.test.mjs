@@ -15,6 +15,11 @@ function zip(files,options){
   const directory=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(files.size,8);end.writeUInt16LE(files.size,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...local,directory,end]);
 }
 const encode=value=>new TextEncoder().encode(JSON.stringify(value));
+test('a widget explicitly labels estimates made with an older catalog',async()=>{
+  const f=fixture();f.save.analysis={status:'estimated',catalogFallback:true,versionLabel:'9.2.2'};
+  f.files.set('saves/save-selected.json',encode(f.save));f.values['analysis-data']=zip(f.files);
+  const result=await run(f.ats);assert.match(result.detail,/暂用 9\.2\.2 定数估算/);assert.equal(result.value,f.save.profile.officialRks.toFixed(4));
+});
 function fixture(options){
   const save=JSON.parse(readFileSync(new URL('../test/resources/legacy/save-cn-main.json',import.meta.url),'utf8')),now=Date.now();
   const timeline=[{timestamp:now-86400000,newRks:15.7},{timestamp:now-2*86400000,newRks:15.8},{timestamp:now-90*86400000,newRks:14}];

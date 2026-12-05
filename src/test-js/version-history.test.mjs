@@ -13,7 +13,9 @@ const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} != ${b}`);
 test('version selection preserves numeric identity, handles missing tables and legitimate official zero',()=>{
   const a=catalog(148,[15]),b={...catalog(149,[16]),label:a.label},store=C.create([a,b]);
   assert.notEqual(H.evaluate(save(148,records([15])),store).snapshot.overall,H.evaluate(save(149,records([15])),store).snapshot.overall);
-  assert.equal(H.evaluate(save(150,records([15]),undefined,0),store).analysis.status,'missing-catalog');
+  const fallback=H.evaluate(save(150,records([15]),undefined,0),store);
+  assert.equal(fallback.catalog.code,149);assert.equal(fallback.analysis.catalogFallback,true);assert.equal(fallback.analysis.status,'mismatch');
+  assert.equal(H.evaluate(save(147,records([15])),store).analysis.status,'missing-catalog');
   assert.equal(H.evaluate(save(148,[],undefined,0),store).analysis.status,'verified');
   assert.equal(H.evaluate(save(148,[{...records([15])[0],id:'unknown'}]),store).snapshot,null);
 });
